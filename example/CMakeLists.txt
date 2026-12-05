@@ -23,6 +23,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT CMAKE_CROSSCOMPILING_EMULATOR)
     set(CMAKE_CROSSCOMPILING_EMULATOR
         "${Python3_EXECUTABLE};${CMAKE_CURRENT_SOURCE_DIR}/scripts/ios_simulator_run.py")
 endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten" AND NOT CMAKE_CROSSCOMPILING_EMULATOR)
+    find_program(NODE_EXECUTABLE node REQUIRED)
+    set(CMAKE_CROSSCOMPILING_EMULATOR "${NODE_EXECUTABLE}")
+endif()
 
 add_executable(coverage_example src/main.cpp src/my_lib.cpp)
 target_include_directories(coverage_example PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")

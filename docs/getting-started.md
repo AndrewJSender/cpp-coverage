@@ -66,6 +66,18 @@ The test launcher boots an available iPhone simulator and produces website
 data under `website/data`. Set `IOS_SIMULATOR_DEVICE` to select a simulator
 by name or UDID.
 
+### WebAssembly Coverage
+
+With an Emscripten SDK configured on `PATH`, build and run the example through
+Node.js:
+
+```zsh
+emcmake cmake -S example -B build-wasm \
+ -DENABLE_COVERAGE=ON -DCOVERAGE_TOOL=llvm \
+ -DCOVERAGE_OUTPUT_DIR=build-wasm/coverage_example_output_wasm
+cmake --build build-wasm --target generate_profile_data
+```
+
 ### Build, Test, Generate Step-by-Step
 
 #### Select Target

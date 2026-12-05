@@ -25,7 +25,9 @@ void CoverageClass::functionNotCovered() {}
 
 std::string CoverageClass::platformName() {
     std::string platform_name;
-#if defined(_MSC_VER)
+#if defined(__EMSCRIPTEN__)
+    platform_name = "WebAssembly";
+#elif defined(_MSC_VER)
     platform_name = "MSVC";
 #elif defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
     platform_name = "iOS";

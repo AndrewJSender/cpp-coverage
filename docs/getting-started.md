@@ -64,7 +64,27 @@ cmake --build build-ios --config Debug --target generate_profile_data
 
 The test launcher boots an available iPhone simulator and produces website
 data under `website/data`. Set `IOS_SIMULATOR_DEVICE` to select a simulator
-by name or UDID.
+by name or UDID. In CI, `src/coverage_analytics/ios.py` creates an iPhone
+simulator using the newest available compatible iOS runtime.
+
+### WebAssembly Coverage
+
+Follow the [official Emscripten SDK installation instructions](https://emscripten.org/docs/getting_started/downloads.html#installation-instructions-using-the-emsdk-recommended)
+to install and activate the SDK, including setting its environment variables
+in the current terminal. Then build and run the example through Node.js:
+
+```zsh
+$HOME/git/emsdk/emsdk activate latest
+source $HOME/git/emsdk/emsdk_env.sh
+emcmake cmake -S example -B build-wasm \
+ -DENABLE_COVERAGE=ON -DCOVERAGE_TOOL=llvm \
+ -DCOVERAGE_OUTPUT_DIR=build-wasm/coverage_example_output_wasm
+cmake --build build-wasm --target generate_profile_data
+```
+
+The build uses the SDK's matching `llvm-profdata` and `llvm-cov` to process
+the WebAssembly coverage data. The example uses Node.js and its host
+filesystem to write the raw profile.
 
 ### Build, Test, Generate Step-by-Step
 

@@ -24,6 +24,7 @@ class IosCmakeTests(unittest.TestCase):
                     "-DCMAKE_SYSTEM_NAME=iOS",
                     "-DCMAKE_OSX_SYSROOT=iphonesimulator",
                     "-DCMAKE_OSX_ARCHITECTURES=arm64",
+                    "-DENABLE_COVERAGE=ON",
                 ],
                 check=True,
                 capture_output=True,
@@ -37,11 +38,15 @@ class IosCmakeTests(unittest.TestCase):
                 text=True,
             )
             tests = json.loads(result.stdout)["tests"]
-            command = next(test["command"] for test in tests if test["name"] == "coverage_example")
+            test = next(test for test in tests if test["name"] == "coverage_example")
+            command = test["command"]
             self.assertEqual(
                 command[-1],
                 str(Path(build) / "Debug" / "coverage_example.app" / "coverage_example"),
             )
+            environment = next(prop["value"] for prop in test["properties"] if prop["name"] == "ENVIRONMENT")
+            self.assertTrue(any(value.startswith("PYTHONPATH=") for value in environment))
+            self.assertTrue(any(value.startswith("LLVM_PROFILE_FILE=") for value in environment))
 
 
 if __name__ == "__main__":

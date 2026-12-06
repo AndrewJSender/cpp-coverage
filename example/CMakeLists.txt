@@ -45,8 +45,33 @@ if(ENABLE_COVERAGE AND COVERAGE_TOOL STREQUAL "llvm")
     target_compile_options(coverage_example PRIVATE -fprofile-instr-generate -fcoverage-mapping)
     target_link_options(coverage_example PRIVATE -fprofile-instr-generate -fcoverage-mapping)
 
-    find_program(LLVM_PROFDATA llvm-profdata)
-    find_program(LLVM_COV llvm-cov)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
+        execute_process(
+            COMMAND "${EMSCRIPTEN_ROOT_PATH}/em-config${EMCC_SUFFIX}" LLVM_ROOT
+            OUTPUT_VARIABLE EMSCRIPTEN_LLVM_ROOT
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            RESULT_VARIABLE EMSCRIPTEN_LLVM_RESULT
+        )
+        if(NOT EMSCRIPTEN_LLVM_RESULT STREQUAL "0" OR NOT EMSCRIPTEN_LLVM_ROOT)
+            message(FATAL_ERROR "Could not determine Emscripten's LLVM tool directory")
+        endif()
+        find_program(LLVM_PROFDATA llvm-profdata HINTS "${EMSCRIPTEN_LLVM_ROOT}" NO_DEFAULT_PATH)
+        find_program(LLVM_COV llvm-cov HINTS "${EMSCRIPTEN_LLVM_ROOT}" NO_DEFAULT_PATH)
+        # Node must flush the runtime and write the profile to the host filesystem.
+        target_link_options(coverage_example PRIVATE -sNODERAWFS=1 -sEXIT_RUNTIME=1 -g)
+        set(COVERAGE_TEST_BINARY "$<TARGET_FILE_DIR:coverage_example>/$<TARGET_FILE_BASE_NAME:coverage_example>.wasm")
+        if(CMAKE_HOST_WIN32)
+            set(COVERAGE_PATH_SEPARATOR ";")
+        else()
+            set(COVERAGE_PATH_SEPARATOR ":")
+        endif()
+        set(COVERAGE_ENV "PATH=${EMSCRIPTEN_LLVM_ROOT}${COVERAGE_PATH_SEPARATOR}$ENV{PATH}")
+        string(REPLACE ";" "\\;" COVERAGE_ENV "${COVERAGE_ENV}")
+    else()
+        find_program(LLVM_PROFDATA llvm-profdata)
+        find_program(LLVM_COV llvm-cov)
+        set(COVERAGE_TEST_BINARY "$<TARGET_FILE:coverage_example>")
+    endif()
     if(APPLE AND (NOT LLVM_PROFDATA OR NOT LLVM_COV))
         execute_process(
             COMMAND xcrun --find llvm-profdata
@@ -70,18 +95,23 @@ if(ENABLE_COVERAGE AND COVERAGE_TOOL STREQUAL "llvm")
     set_tests_properties(coverage_example PROPERTIES
         ENVIRONMENT "LLVM_PROFILE_FILE=${LLVM_PROFILE}"
     )
+    if(CMAKE_CONFIGURATION_TYPES OR CMAKE_BUILD_TYPE)
+        set(CTEST_CONFIG_ARGS --build-config "$<CONFIG>")
+    endif()
     add_custom_target(generate_profile_data
-        COMMAND ${CMAKE_CTEST_COMMAND} --build-config "$<CONFIG>" --output-on-failure
+        COMMAND ${CMAKE_CTEST_COMMAND} ${CTEST_CONFIG_ARGS} --output-on-failure
         COMMAND ${CMAKE_COMMAND} -E env
             "LLVM_PROFILE_FILE=${LLVM_PROFILE}"
             "PYTHONPATH=${CMAKE_SOURCE_DIR}/../src"
+            ${COVERAGE_ENV}
             ${Python3_EXECUTABLE} -m coverage_analytics.cli profile
             --project-root "${CMAKE_SOURCE_DIR}/.."
-            --test-binary "$<TARGET_FILE:coverage_example>"
+            --test-binary "${COVERAGE_TEST_BINARY}"
             --output-directory "${COVERAGE_OUTPUT_DIR}"
         DEPENDS coverage_example
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
         USES_TERMINAL
+        VERBATIM
     )
 elseif(ENABLE_COVERAGE AND COVERAGE_TOOL STREQUAL "bullseye")
     find_program(COV01 cov01 REQUIRED)

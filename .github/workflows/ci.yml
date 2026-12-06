@@ -83,7 +83,7 @@ jobs:
 
       - name: Set up Emscripten
         if: matrix.platform == 'wasm'
-        uses: emscripten/setup-emsdk@v14
+        uses: emscripten-core/setup-emsdk@v14
 
       - name: Install coverage-analytics
         run: ${{ matrix.python }} -m pip install -e .

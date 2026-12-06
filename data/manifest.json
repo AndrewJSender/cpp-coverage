@@ -11,6 +11,10 @@
     "path": "data/local/coverage_example_output_macos",
     "coverage_file": "coverage_summary.json"
   },
+  "coverage_example_output_wasm": {
+    "path": "data/local/coverage_example_output_wasm",
+    "coverage_file": "coverage_summary.json"
+  },
   "coverage_example_output_windows": {
     "path": "data/local/coverage_example_output_windows",
     "coverage_file": "coverage_summary.json"

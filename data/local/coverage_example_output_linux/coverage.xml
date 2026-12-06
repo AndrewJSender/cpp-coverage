@@ -1,7 +1,7 @@
 <?xml version="1.0" ?>
 <!DOCTYPE coverage
   SYSTEM 'http://cobertura.sourceforge.net/xml/coverage-04.dtd'>
-<coverage branch-rate="0.25" branches-covered="1" branches-valid="4" complexity="0" line-rate="0.7916666666666666" lines-covered="19" lines-valid="24" timestamp="1795375997" version="2.0.3">
+<coverage branch-rate="0.25" branches-covered="1" branches-valid="4" complexity="0" line-rate="0.7916666666666666" lines-covered="19" lines-valid="24" timestamp="1796521937" version="2.0.3">
 	<sources>
 		<source>/home/runner/work/cpp-coverage/cpp-coverage</source>
 	</sources>
@@ -58,10 +58,10 @@
 						<line branch="false" hits="0" number="24"/>
 						<line branch="false" hits="1" number="26"/>
 						<line branch="false" hits="1" number="27"/>
-						<line branch="false" hits="1" number="35"/>
-						<line branch="false" hits="1" number="36"/>
 						<line branch="false" hits="1" number="37"/>
 						<line branch="false" hits="1" number="38"/>
+						<line branch="false" hits="1" number="39"/>
+						<line branch="false" hits="1" number="40"/>
 					</lines>
 				</class>
 			</classes>

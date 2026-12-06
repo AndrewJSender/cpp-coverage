@@ -8,7 +8,7 @@ import shutil
 import tempfile
 import unittest
 
-from coverage_analytics.archived.website import (
+from coverage_analytics.website import (
     copy_local_data,
     function_declarator,
     generate_function_manifest,

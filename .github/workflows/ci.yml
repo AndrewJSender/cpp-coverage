@@ -85,6 +85,13 @@ jobs:
         if: matrix.platform == 'wasm'
         uses: emscripten-core/setup-emsdk@v14
 
+      - name: Create iOS simulator
+        if: matrix.platform == 'ios'
+        shell: bash
+        run: |
+          device="$(${{ matrix.python }} src/coverage_analytics/ios.py)"
+          echo "IOS_SIMULATOR_DEVICE=$device" >> "$GITHUB_ENV"
+
       - name: Install coverage-analytics
         run: ${{ matrix.python }} -m pip install -e .
 

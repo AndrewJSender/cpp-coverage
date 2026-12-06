@@ -64,7 +64,8 @@ cmake --build build-ios --config Debug --target generate_profile_data
 
 The test launcher boots an available iPhone simulator and produces website
 data under `website/data`. Set `IOS_SIMULATOR_DEVICE` to select a simulator
-by name or UDID.
+by name or UDID. In CI, `src/coverage_analytics/ios.py` creates an iPhone
+simulator using the newest available compatible iOS runtime.
 
 ### WebAssembly Coverage
 

@@ -15,6 +15,7 @@ def default_website_data_path() -> Path:
     """Default location of the website data directory, relative to the working directory."""
     return Path.cwd() / "website" / "data"
 
+
 def update_file_manifest(files_manifest: dict, root_path: Path, parent_path, file: str):
     if file == ".DS_Store":
         return

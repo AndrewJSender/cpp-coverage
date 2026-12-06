@@ -33,6 +33,15 @@ target_include_directories(coverage_example PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}
 
 enable_testing()
 add_test(NAME coverage_example COMMAND coverage_example)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(IOS_PYTHONPATH "${CMAKE_CURRENT_SOURCE_DIR}/../src")
+    if(NOT "$ENV{PYTHONPATH}" STREQUAL "")
+        string(APPEND IOS_PYTHONPATH ":$ENV{PYTHONPATH}")
+    endif()
+    set_tests_properties(coverage_example PROPERTIES
+        ENVIRONMENT "PYTHONPATH=${IOS_PYTHONPATH}"
+    )
+endif()
 
 set(COVERAGE_OUTPUT_DIR "coverage_example_output" CACHE PATH
     "Directory receiving coverage profile data and reports (the default resolves inside the build directory)")
@@ -92,9 +101,8 @@ if(ENABLE_COVERAGE AND COVERAGE_TOOL STREQUAL "llvm")
 
     file(MAKE_DIRECTORY "${COVERAGE_OUTPUT_DIR}")
     set(LLVM_PROFILE "${COVERAGE_OUTPUT_DIR}/coverage-%m-%p.profraw")
-    set_tests_properties(coverage_example PROPERTIES
-        ENVIRONMENT "LLVM_PROFILE_FILE=${LLVM_PROFILE}"
-    )
+    set_property(TEST coverage_example APPEND PROPERTY
+        ENVIRONMENT "LLVM_PROFILE_FILE=${LLVM_PROFILE}")
     if(CMAKE_CONFIGURATION_TYPES OR CMAKE_BUILD_TYPE)
         set(CTEST_CONFIG_ARGS --build-config "$<CONFIG>")
     endif()

@@ -68,6 +68,8 @@ the viewer retains the existing local source prefix, `../../../../`.
 The Deploy Pages job copies `example/` into each published site and sets
 `source_root` to `./` in the deployed metadata only, including for PR previews
 (for example, `pr/4/?path=./example/src/my_lib.cpp`).
+The CI workflow uses `.github/scripts/ci.py` for cross-platform build and
+coverage-site assembly steps.
 
 ### Test the Website Viewer
 

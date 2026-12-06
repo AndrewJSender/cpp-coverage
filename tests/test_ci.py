@@ -1,0 +1,117 @@
+# Copyright (c) 2026 Andrew J. Sender (AndrewJ.Sender@gmail.com)
+# Licensed under the MIT License. See LICENSE for details.
+
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+
+script = Path(__file__).resolve().parents[1] / ".github" / "scripts" / "ci.py"
+spec = importlib.util.spec_from_file_location("ci", script)
+if spec is None or spec.loader is None:
+    raise ImportError(f"Cannot load CI helper from {script}")
+ci = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ci)
+
+
+class CiTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        previous = Path.cwd()
+        os.chdir(self.temporary.name)
+        self.addCleanup(os.chdir, previous)
+
+    def write_json(self, path, value):
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value), encoding="utf-8")
+
+    def test_assembles_reports_and_includes_sources(self):
+        Path("website").mkdir()
+        Path("website/index.html").write_text("site", encoding="utf-8")
+        Path("example/src").mkdir(parents=True)
+        Path("example/src/main.cpp").write_text("source", encoding="utf-8")
+        self.write_json("coverage-data/coverage-data-macos/files.json", {"existing": True})
+        for platform, function, count in (("macos", "one", 1), ("wasm", "two", 2)):
+            report = Path("coverage-data") / f"coverage-data-{platform}"
+            self.write_json(report / "manifest.json", {platform: {"path": platform}})
+            self.write_json(report / "functions.json", {".": {"scopes": {"ns": {"functions": {function: count}}}}})
+            (report / "local" / platform).mkdir(parents=True)
+            (report / "local" / platform / "report.json").write_text(platform, encoding="utf-8")
+        ci.assemble_website()
+        ci.include_sources()
+        data = Path("coverage-website/data")
+        self.assertEqual(ci.read_json(data / "files.json"), {"existing": True, "source_root": "./"})
+        self.assertEqual(set(ci.read_json(data / "manifest.json")), {"macos", "wasm"})
+        self.assertEqual(
+            ci.read_json(data / "functions.json")["."]["scopes"]["ns"]["functions"],
+            {"one": 1, "two": 2},
+        )
+        self.assertEqual((data / "local/wasm/report.json").read_text(), "wasm")
+        self.assertEqual(Path("coverage-website/example/src/main.cpp").read_text(), "source")
+
+    def test_missing_artifacts_fail(self):
+        with self.assertRaisesRegex(RuntimeError, "No coverage data artifacts"):
+            ci.assemble_website()
+
+    @patch.object(ci.subprocess, "run")
+    def test_wasm_configure_passes_paths_and_arguments_without_shell(self, run):
+        with patch.dict(os.environ, {
+            "PLATFORM": "wasm", "GENERATOR": "Unix Makefiles",
+            "CONFIGURE_ARGS": json.dumps(["-DVALUE=a b"]), "EMSDK": "/sdk path",
+        }):
+            ci.configure()
+        args = run.call_args.args[0]
+        self.assertIn("-DVALUE=a b", args)
+        self.assertIn(f"-DCMAKE_TOOLCHAIN_FILE={Path('/sdk path') / 'upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake'}", args)
+        self.assertTrue(run.call_args.kwargs["check"])
+        self.assertNotIn("shell", run.call_args.kwargs)
+
+    @patch.object(ci.subprocess, "run")
+    def test_pr_diff_passes_preview_url_as_argument(self, run):
+        env = {
+            "BASE_SHA": "abc", "PUBLISH_PREVIEW": "true", "PR_NUMBER": "34",
+            "GITHUB_REPOSITORY_OWNER": "Owner", "GITHUB_REPOSITORY": "Owner/project",
+        }
+        with patch.dict(os.environ, env):
+            ci.analyze_coverage()
+        command = run.call_args.args[0]
+        self.assertEqual(command[:4], (sys.executable, "-m", "coverage_analytics.cli", "diff"))
+        self.assertIn("https://owner.github.io/project/pr/34/", command)
+        self.assertIn("example/*.cpp", command)
+
+    def test_preview_outputs_and_prerequisite_failure(self):
+        output = Path("output")
+        summary = Path("summary")
+        with patch.dict(os.environ, {
+            "PR_NUMBER": "34", "GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(summary),
+            "SITE_URL": "https://example.test/", "PREVIEW_PATH": "pr/34/",
+            "PLATFORM_RESULT": "success", "DEPLOY_RESULT": "skipped", "IS_FORK": "true",
+        }):
+            ci.select_preview()
+            ci.report_preview()
+            ci.verify_prerequisites()
+        self.assertEqual(output.read_text(), "directory=pr/34\nurl-path=pr/34/\n")
+        self.assertIn("https://example.test/pr/34/", summary.read_text())
+        with patch.dict(os.environ, {
+            "PLATFORM_RESULT": "success", "DEPLOY_RESULT": "skipped", "IS_FORK": "false",
+        }):
+            with self.assertRaisesRegex(SystemExit, "deployment did not succeed"):
+                ci.verify_prerequisites()
+
+    def test_build_failure_propagates(self):
+        with patch.object(ci.subprocess, "run", side_effect=subprocess.CalledProcessError(1, ["cmake"])), \
+                patch.dict(os.environ, {"BUILD_ARGS": "[]", "BUILD_TARGET": "generate_profile_data"}):
+            with self.assertRaises(subprocess.CalledProcessError):
+                ci.build()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,1 +1,1 @@
-{"filename": "example/py/my_lib.py", "summary": {"lines": {"count": 4, "covered": 3}}, "segments": [[1, 0, 1, true, false, false], [2, 0, 1, true, false, false], [5, 0, 1, true, false, false], [6, 0, 0, true, false, false]]}
+{"filename": "example/py/my_lib.py", "summary": {"lines": {"count": 4, "covered": 2}}, "segments": [[1, 0, 1, true, false, false], [2, 0, 1, true, false, false], [5, 0, 0, true, false, false], [6, 0, 0, true, false, false]]}

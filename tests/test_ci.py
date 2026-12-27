@@ -127,5 +127,24 @@ class CiTests(unittest.TestCase):
         self.assertEqual(commands[2][-2:], ("--ccov-tool", "coverage"))
 
 
+class CoverageGateWorkflowTests(unittest.TestCase):
+    def test_label_changes_rerun_gate_and_only_gate_failure_is_bypassed(self):
+        workflow = (script.parent.parent / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("types: [opened, synchronize, reopened, labeled, unlabeled]", workflow)
+        gate = workflow.split("  coverage-gate:", 1)[1]
+        self.assertIn(
+            "continue-on-error: ${{ contains(github.event.pull_request.labels.*.name, "
+            "'ignore-coverage-check') }}\n"
+            "        run: python .github/scripts/ci.py enforce-coverage",
+            gate,
+        )
+        self.assertEqual(gate.count("continue-on-error:"), 1)
+        self.assertIn(
+            "steps.coverage.outcome == 'failure' && "
+            "contains(github.event.pull_request.labels.*.name, 'ignore-coverage-check')",
+            gate,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

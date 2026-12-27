@@ -139,7 +139,7 @@ emits file/line annotations, and adds a job summary where each failing line
 links to the Pages PR preview with the uncovered source highlighted. Coverage
 generation and analysis do not fail on uncovered findings, so the preview can
 deploy before enforcement. The separate **PR coverage gate** job waits for all
-three platform jobs and Pages deployment, then downloads and enforces the JSON.
+platform jobs and Pages deployment, then downloads and enforces the JSON.
 Failed coverage generation or deployment fails this check explicitly. For fork
 PRs, Pages deployment is skipped; the gate still runs, without preview links.
 Add platform/feature matrix jobs and combine their reports for conditionally
@@ -161,6 +161,14 @@ block merging until the gate passes:
 The check is the workflow job named **PR coverage gate**, not an individual
 step. A workflow change by itself does not make this check required; the
 ruleset must be updated.
+
+To make a coverage exception, apply the `ignore-coverage-check` label to the
+pull request. The gate still runs and reports its findings, but its failure does
+not fail the job; the job summary records the bypass. Failures in the build,
+deployment, or other prerequisite steps still fail the job. Adding or removing
+the label triggers a new workflow run; wait for its **PR coverage gate** result.
+The label also bypasses errors from the gate command, so inspect its output
+before merging.
 
 For example, [PR #25](https://github.com/AndrewJSender/cpp-coverage/pull/25)
 added a `failingFunction` without adding a test that covered it. The Linux,

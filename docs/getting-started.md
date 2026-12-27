@@ -98,7 +98,7 @@ coverage xml --include='example/py/*.py' \
   -o build/coverage_example_output_python/coverage.xml
 coverage-analytics profile \
   --project-root "$(pwd)" \
-  --source-directory example/py \
+  --source-directory example/cpp example/py \
   --output-directory build/coverage_example_output_python \
   --ccov-tool coverage
 ```

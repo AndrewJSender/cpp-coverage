@@ -152,7 +152,7 @@ async def generate(args: argparse.Namespace) -> None:
 
     await generate_website(
         context,
-        [args.source_directory],
+        args.source_directories,
         project_root,
         website_data_path,
     )
@@ -177,8 +177,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--source-directory",
         type=Path,
-        default="example/cpp",
-        help="Directory containing the source code to analyze.  This is relative to the project root.",
+        nargs="+",
+        default=["example/cpp", "example/py"],
+        dest="source_directories",
+        help="Directories containing source code to analyze.  Relative paths use the project root.",
     )
 
     parser.add_argument(

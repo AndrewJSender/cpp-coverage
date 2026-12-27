@@ -3,6 +3,7 @@
 
 import contextlib
 import io
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -55,6 +56,20 @@ class CliTests(unittest.TestCase):
         ) as profile_main:
             self.assertEqual(main(["profile", "--help"]), 0)
         profile_main.assert_called_once_with(["--help"])
+
+    def test_profile_accepts_multiple_source_directories(self):
+        from coverage_analytics.generate_profile import parse_args
+
+        args = parse_args([
+            "--project-root", "/repo",
+            "--source-directory", "example/cpp", "example/py",
+            "--test-binary", "/repo/build/example",
+        ])
+
+        self.assertEqual(
+            args.source_directories,
+            [Path("example/cpp"), Path("example/py")],
+        )
 
 
 if __name__ == "__main__":

@@ -15,3 +15,5 @@ website/data/
 dist/
 *.egg-info/
 .venv/
+.mypy_cache/
+.coverage

@@ -173,7 +173,7 @@ def generate_python_coverage() -> None:
     run(
         sys.executable, "-m", "coverage_analytics.cli", "profile",
         "--project-root", ".",
-        "--source-directory", "example/py",
+        "--source-directory", "example/cpp", "example/py",
         "--output-directory", str(output_directory),
         "--ccov-tool", "coverage",
     )

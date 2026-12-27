@@ -116,6 +116,7 @@ if(ENABLE_COVERAGE AND COVERAGE_TOOL STREQUAL "llvm")
             --project-root "${CMAKE_SOURCE_DIR}/../.."
             --test-binary "${COVERAGE_TEST_BINARY}"
             --output-directory "${COVERAGE_OUTPUT_DIR}"
+            --source-directory example/cpp example/py
         DEPENDS coverage_example
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
         USES_TERMINAL

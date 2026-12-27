@@ -1,0 +1,1 @@
+{"filename": "example/py/main.py", "summary": {"lines": {"count": 5, "covered": 5}}, "segments": [[1, 0, 1, true, false, false], [4, 0, 1, true, false, false], [5, 0, 1, true, false, false], [8, 0, 1, true, false, false], [9, 0, 1, true, false, false]]}

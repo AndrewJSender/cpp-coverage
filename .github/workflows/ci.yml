@@ -83,6 +83,10 @@ jobs:
       - name: Install coverage-analytics
         run: python .github/scripts/ci.py install
 
+      - name: Generate Python coverage
+        if: matrix.platform == 'linux'
+        run: python .github/scripts/ci.py generate-python-coverage
+
       - name: Create iOS simulator
         if: matrix.platform == 'ios'
         run: python .github/scripts/ci.py create-ios-simulator

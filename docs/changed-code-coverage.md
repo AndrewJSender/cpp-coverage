@@ -61,7 +61,7 @@ including otherwise unchanged regions, branches, and instrumented lines.
 
 ```zsh
 coverage-analytics diff main...HEAD --coverage reports/linux reports/macos \
- --include 'example/*.cpp' --include 'example/*.hpp' \
+ --include 'example/cpp/*.cpp' --include 'example/cpp/*.hpp' \
  --exclude 'example/generated/*' --scope functions --format json
 ```
 
@@ -128,13 +128,13 @@ For example:
 
 ```zsh
 coverage-analytics diff main...HEAD --coverage build/coverage_example_output \
- --include 'example/*.cpp' --format json > diff-coverage.json
+ --include 'example/cpp/*.cpp' --format json > diff-coverage.json
 jq -e '.schema_version == 1 and .gate.uncovered == 0 and .gate.errors == 0' diff-coverage.json
 ```
 
 The GitHub Actions workflow builds/tests the checked-out PR merge tree, compares
 `BASE_SHA...HEAD` against that same tree, and evaluates the JSON gate for
-`example/*.cpp` and `example/*.hpp`. It uploads the website and diff findings,
+`example/cpp/*.cpp` and `example/cpp/*.hpp`. It uploads the website and diff findings,
 emits file/line annotations, and adds a job summary where each failing line
 links to the Pages PR preview with the uncovered source highlighted. Coverage
 generation and analysis do not fail on uncovered findings, so the preview can

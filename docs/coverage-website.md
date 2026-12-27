@@ -3,8 +3,8 @@
 The published coverage website is available at
 [andrewjsender.github.io/cpp-coverage](https://andrewjsender.github.io/cpp-coverage/).
 
-View the [example coverage](https://andrewjsender.github.io/cpp-coverage/?path=./example)
-or the [source coverage for my_lib.cpp](https://andrewjsender.github.io/cpp-coverage/?path=./example/src/my_lib.cpp).
+View the [C++ example coverage](https://andrewjsender.github.io/cpp-coverage/?path=./example/cpp)
+or the [source coverage for my_lib.cpp](https://andrewjsender.github.io/cpp-coverage/?path=./example/cpp/src/my_lib.cpp).
 
 The report includes summary cards for line, function, region, and branch coverage.
 The "Coverage by path" and "Coverage by function" sections are switchable tabs.
@@ -27,7 +27,7 @@ every report listed in `manifest.json`.
 
 Source ranges can be highlighted with the `lnStart`, `colStart`, `lnEnd`, and
 `colEnd` query parameters when viewing a file, for example
-`?path=./example/src/my_lib.cpp&lnStart=5&colStart=1&lnEnd=6&colEnd=12`.
+`?path=./example/cpp/src/my_lib.cpp&lnStart=5&colStart=1&lnEnd=6&colEnd=12`.
 Selecting source text updates the address to this format so the selection can
 be shared or revisited. Line positions and UTF-8 byte columns are 1-based, and
 the end column is exclusive.
@@ -58,16 +58,16 @@ populate these names.
 ### Run Website Locally
 
 ```zsh
-open "http://localhost:8000/website/?path=./example"
+open "http://localhost:8000/website/?path=./example/cpp"
 python -m http.server
 ```
 
 The optional `source_root` field in `website/data/files.json` specifies the source
 directory URL relative to the website page. It should end with `/`. When omitted,
 the viewer retains the existing local source prefix, `../../../../`.
-The Deploy Pages job copies `example/` into each published site and sets
+The Deploy Pages job copies `example/cpp/` and `example/py/` into each published site and sets
 `source_root` to `./` in the deployed metadata only, including for PR previews
-(for example, `pr/4/?path=./example/src/my_lib.cpp`).
+(for example, `pr/4/?path=./example/cpp/src/my_lib.cpp`).
 The CI workflow uses `.github/scripts/ci.py` for cross-platform build and
 coverage-site assembly steps.
 

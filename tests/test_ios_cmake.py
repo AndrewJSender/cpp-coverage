@@ -16,7 +16,7 @@ from pathlib import Path
 )
 class IosCmakeTests(unittest.TestCase):
     def test_ctest_uses_resolved_simulator_binary_path(self):
-        project = Path(__file__).resolve().parents[1] / "example"
+        project = Path(__file__).resolve().parents[1] / "example/cpp"
         with tempfile.TemporaryDirectory() as build:
             subprocess.run(
                 [

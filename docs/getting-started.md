@@ -24,7 +24,8 @@ The CLI provides three commands:
 
 ## Example
 
-The example builds a single `coverage_example` executable from `example/src/main.cpp`.
+The C++ example builds a single `coverage_example` executable from `example/cpp/src/main.cpp`.
+The Python example runs `example/py/main.py` under the `coverage` package.
 
 ### Constants
 ```zsh
@@ -37,7 +38,7 @@ Note: Generates the Xcode project for macOS.
 
 ```zsh
 export root_path=$(pwd)
-cmake -G Xcode -S "$root_path/example" -B "$root_path/build" \
+cmake -G Xcode -S "$root_path/example/cpp" -B "$root_path/build" \
  -DENABLE_COVERAGE=ON \
  -DCOVERAGE_TOOL=llvm
 ```
@@ -54,7 +55,7 @@ cmake --build "$root_path/build" --target generate_profile_data
 Use a separate build directory for the simulator SDK:
 
 ```zsh
-cmake -G Xcode -S example -B build-ios \
+cmake -G Xcode -S example/cpp -B build-ios \
  -DENABLE_COVERAGE=ON -DCOVERAGE_TOOL=llvm \
  -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator \
  -DCMAKE_OSX_ARCHITECTURES=arm64 \
@@ -76,7 +77,7 @@ in the current terminal. Then build and run the example through Node.js:
 ```zsh
 $HOME/git/emsdk/emsdk activate latest
 source $HOME/git/emsdk/emsdk_env.sh
-emcmake cmake -S example -B build-wasm \
+emcmake cmake -S example/cpp -B build-wasm \
  -DENABLE_COVERAGE=ON -DCOVERAGE_TOOL=llvm \
  -DCOVERAGE_OUTPUT_DIR=build-wasm/coverage_example_output_wasm
 cmake --build build-wasm --target generate_profile_data
@@ -85,6 +86,22 @@ cmake --build build-wasm --target generate_profile_data
 The build uses the SDK's matching `llvm-profdata` and `llvm-cov` to process
 the WebAssembly coverage data. The example uses Node.js and its host
 filesystem to write the raw profile.
+
+### Python Coverage
+
+Run the Python example and export a Cobertura report:
+
+```zsh
+mkdir -p build/coverage_example_output_python
+coverage run --source=example/py example/py/main.py
+coverage xml --include='example/py/*.py' \
+  -o build/coverage_example_output_python/coverage.xml
+coverage-analytics profile \
+  --project-root "$(pwd)" \
+  --source-directory example/py \
+  --output-directory build/coverage_example_output_python \
+  --ccov-tool coverage
+```
 
 ### Build, Test, Generate Step-by-Step
 

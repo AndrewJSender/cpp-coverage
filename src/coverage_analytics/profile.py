@@ -8,7 +8,13 @@ import xml.etree.ElementTree as XmlET
 import logging
 
 from coverage_analytics.source_hash import source_hash
-from coverage_analytics.options import COVERAGE_OPTION_NAME, CLANG_STR, OPEN_CPP_COVERAGE_STR, BULLSEYE_STR
+from coverage_analytics.options import (
+    COVERAGE_OPTION_NAME,
+    CLANG_STR,
+    OPEN_CPP_COVERAGE_STR,
+    BULLSEYE_STR,
+    PYTHON_COVERAGE_STR,
+)
 from coverage_analytics.llvm import profile_llvm_data
 from coverage_analytics.open_cpp_coverage import profile_open_cpp_coverage_data
 from coverage_analytics.bullseye import export_to_xml
@@ -138,3 +144,10 @@ async def profile_data(
         await adjust_json_file(details_json_path, build_info)
         await adjust_json_file(summary_json_path, build_info)
         await split_details(details_json_path)
+    elif tool == PYTHON_COVERAGE_STR:
+        xml_path = output_directory / "coverage.xml"
+        if not xml_path.is_file():
+            raise FileNotFoundError(f"Python coverage XML was not found: {xml_path}")
+        await adjust_file(xml_path, build_info)
+        xml_root = await adjust_xml_file(xml_path)
+        await split_xml_data_to_json(xml_root, output_directory, build_info)

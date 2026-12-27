@@ -34,7 +34,7 @@ target_include_directories(coverage_example PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}
 enable_testing()
 add_test(NAME coverage_example COMMAND coverage_example)
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
-    set(IOS_PYTHONPATH "${CMAKE_CURRENT_SOURCE_DIR}/../src")
+    set(IOS_PYTHONPATH "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
     if(NOT "$ENV{PYTHONPATH}" STREQUAL "")
         string(APPEND IOS_PYTHONPATH ":$ENV{PYTHONPATH}")
     endif()
@@ -110,10 +110,10 @@ if(ENABLE_COVERAGE AND COVERAGE_TOOL STREQUAL "llvm")
         COMMAND ${CMAKE_CTEST_COMMAND} ${CTEST_CONFIG_ARGS} --output-on-failure
         COMMAND ${CMAKE_COMMAND} -E env
             "LLVM_PROFILE_FILE=${LLVM_PROFILE}"
-            "PYTHONPATH=${CMAKE_SOURCE_DIR}/../src"
+            "PYTHONPATH=${CMAKE_SOURCE_DIR}/../../src"
             ${COVERAGE_ENV}
             ${Python3_EXECUTABLE} -m coverage_analytics.cli profile
-            --project-root "${CMAKE_SOURCE_DIR}/.."
+            --project-root "${CMAKE_SOURCE_DIR}/../.."
             --test-binary "${COVERAGE_TEST_BINARY}"
             --output-directory "${COVERAGE_OUTPUT_DIR}"
         DEPENDS coverage_example

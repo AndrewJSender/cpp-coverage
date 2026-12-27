@@ -27,7 +27,7 @@ class WasmCmakeTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temporary:
             project = Path(temporary)
-            shutil.copytree(repository / "example", project / "example")
+            shutil.copytree(repository / "example/cpp", project / "example/cpp")
             shutil.copytree(
                 repository / "src" / "coverage_analytics",
                 project / "src" / "coverage_analytics",
@@ -41,7 +41,7 @@ class WasmCmakeTests(unittest.TestCase):
             )
             build = project / "build"
             subprocess.run(
-                ["emcmake", "cmake", "-S", str(project / "example"), "-B", str(build),
+                ["emcmake", "cmake", "-S", str(project / "example/cpp"), "-B", str(build),
                  "-DENABLE_COVERAGE=ON", "-DCOVERAGE_TOOL=llvm"],
                 env=env, check=True,
             )
@@ -53,7 +53,7 @@ class WasmCmakeTests(unittest.TestCase):
                 (build / "coverage_example_output" / "coverage_details.json").read_text()
             )
             files = details["data"][0]["files"]
-            library = next(file for file in files if file["filename"].endswith("example/src/my_lib.cpp"))
+            library = next(file for file in files if file["filename"].endswith("example/cpp/src/my_lib.cpp"))
             self.assertGreater(library["summary"]["lines"]["covered"], 0)
             self.assertTrue((project / "website" / "data" / "manifest.json").is_file())
 

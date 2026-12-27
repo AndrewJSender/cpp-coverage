@@ -36,8 +36,10 @@ class CiTests(unittest.TestCase):
     def test_assembles_reports_and_includes_sources(self):
         Path("website").mkdir()
         Path("website/index.html").write_text("site", encoding="utf-8")
-        Path("example/src").mkdir(parents=True)
-        Path("example/src/main.cpp").write_text("source", encoding="utf-8")
+        Path("example/cpp/src").mkdir(parents=True)
+        Path("example/cpp/src/main.cpp").write_text("source", encoding="utf-8")
+        Path("example/py").mkdir(parents=True)
+        Path("example/py/main.py").write_text("source", encoding="utf-8")
         self.write_json("coverage-data/coverage-data-macos/files.json", {"existing": True})
         for platform, function, count in (("macos", "one", 1), ("wasm", "two", 2)):
             report = Path("coverage-data") / f"coverage-data-{platform}"
@@ -55,7 +57,8 @@ class CiTests(unittest.TestCase):
             {"one": 1, "two": 2},
         )
         self.assertEqual((data / "local/wasm/report.json").read_text(), "wasm")
-        self.assertEqual(Path("coverage-website/example/src/main.cpp").read_text(), "source")
+        self.assertEqual(Path("coverage-website/example/cpp/src/main.cpp").read_text(), "source")
+        self.assertEqual(Path("coverage-website/example/py/main.py").read_text(), "source")
 
     def test_missing_artifacts_fail(self):
         with self.assertRaisesRegex(RuntimeError, "No coverage data artifacts"):
@@ -85,7 +88,7 @@ class CiTests(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertEqual(command[:4], (sys.executable, "-m", "coverage_analytics.cli", "diff"))
         self.assertIn("https://owner.github.io/project/pr/34/", command)
-        self.assertIn("example/*.cpp", command)
+        self.assertIn("example/cpp/*.cpp", command)
 
     def test_preview_outputs_and_prerequisite_failure(self):
         output = Path("output")
@@ -111,6 +114,17 @@ class CiTests(unittest.TestCase):
                 patch.dict(os.environ, {"BUILD_ARGS": "[]", "BUILD_TARGET": "generate_profile_data"}):
             with self.assertRaises(subprocess.CalledProcessError):
                 ci.build()
+
+    @patch.object(ci.subprocess, "run")
+    def test_generate_python_coverage_uses_coverage_cli_and_profile_backend(self, run):
+        ci.generate_python_coverage()
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertIn("coverage", commands[0])
+        self.assertIn("run", commands[0])
+        self.assertIn("--source=example/py", commands[0])
+        self.assertIn("coverage", commands[1])
+        self.assertIn("xml", commands[1])
+        self.assertEqual(commands[2][-2:], ("--ccov-tool", "coverage"))
 
 
 if __name__ == "__main__":

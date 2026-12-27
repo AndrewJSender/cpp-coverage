@@ -1,8 +1,9 @@
 # Coverage Tools and Report Formats
 
-This reference currently documents the LLVM/Clang workflow. Bullseye and
-OpenCppCoverage documentation is TBD. The example's CMake integration is in
-[example/CMakeLists.txt](../example/CMakeLists.txt); backend selection constants
+This reference currently documents the LLVM/Clang and Python coverage workflows.
+Bullseye and OpenCppCoverage documentation is TBD. The C++ example's CMake
+integration is in [example/cpp/CMakeLists.txt](../example/cpp/CMakeLists.txt);
+backend selection constants
 are in [src/coverage_analytics/options.py](../src/coverage_analytics/options.py).
 
 ## Coverage backends
@@ -10,6 +11,7 @@ are in [src/coverage_analytics/options.py](../src/coverage_analytics/options.py)
 | Backend | Status | Instrumentation and input | Notes |
 | --- | --- | --- | --- |
 | LLVM/Clang (`llvm`) | Documented | Compile and link with `-fprofile-instr-generate -fcoverage-mapping`; collect a `.profraw` file. | Report generation uses `llvm-profdata` and `llvm-cov`. On macOS, the scripts can locate these through `xcrun`. |
+| Python (`coverage`) | Documented | Run Python with `coverage run` and export a Cobertura XML report. | Pass `--ccov-tool coverage` and place `coverage.xml` in the profile output directory. |
 | Bullseye (`bullseye`) | TBD | TBD | Documentation to be added. |
 | OpenCppCoverage (`open_cpp_coverage`) | TBD | TBD | Documentation to be added. |
 | gcov | Reference | See the [GCC gcov documentation](https://gcc.gnu.org/onlinedocs/gcc/Gcov.html). | Integration with this project is TBD. |

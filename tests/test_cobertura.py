@@ -73,6 +73,8 @@ class SplitXmlDataToJsonTests(unittest.TestCase):
         self.assertEqual(len(files), 1)
         self.assertEqual(files[0]["filename"], "my_lib.cpp")
         self.assertNotIn("segments", files[0])
+        details = json.loads((output_path / "coverage_details.json").read_text())
+        self.assertEqual(details, summary)
 
 
 if __name__ == "__main__":

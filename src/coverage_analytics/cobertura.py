@@ -4,11 +4,42 @@
 import json
 from pathlib import Path
 import re
+import ast
 import xml.etree.ElementTree as XmlET
 import logging
 from coverage_analytics.source_hash import source_hash
 
 logger = logging.getLogger(__name__)
+
+
+def _adjust_python_definition_hits(filename: str, project_root: Path | None, line_hits: dict[int, int]) -> None:
+    source = Path(filename)
+    if not source.is_absolute() and project_root is not None:
+        source = project_root / source
+    if project_root is not None and source.is_relative_to(project_root):
+        source_text = source.read_text(encoding="utf-8") if source.is_file() else ""
+    else:
+        source_text = ""
+    if not source_text:
+        return
+    try:
+        tree = ast.parse(source_text, filename=str(source))
+    except SyntaxError:
+        return
+
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        body_lines = [
+            line_number
+            for line_number in range(
+                node.body[0].lineno if node.body else node.lineno,
+                node.end_lineno + 1,
+            )
+            if line_number in line_hits
+        ]
+        if body_lines and not any(line_hits[line_number] > 0 for line_number in body_lines):
+            line_hits[node.lineno] = 0
 
 
 async def split_xml_data_to_json(xml_root, output_path, build_info):
@@ -31,9 +62,14 @@ async def split_xml_data_to_json(xml_root, output_path, build_info):
                 if source.is_file():
                     source_hashes[filename] = source_hash(project_root, filename, source.read_bytes())
         segments = []
+        line_hits = {}
         for line in file.find(".//lines"):
             line_num = int(line.get("number"))
             hits = int(line.get("hits"))
+            line_hits[line_num] = hits
+        if filename.endswith(".py"):
+            _adjust_python_definition_hits(filename, project_root, line_hits)
+        for line_num, hits in line_hits.items():
             line_count += 1
             if hits > 0:
                 line_covered += 1

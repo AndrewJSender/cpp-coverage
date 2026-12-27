@@ -17,7 +17,7 @@ def default_website_data_path() -> Path:
 
 
 def update_file_manifest(files_manifest: dict, root_path: Path, parent_path, file: str):
-    if file == ".DS_Store":
+    if file == ".DS_Store" or file.endswith(".pyc"):
         return
     file_path = Path(parent_path, file)
     file_relative_path = file_path.relative_to(root_path)

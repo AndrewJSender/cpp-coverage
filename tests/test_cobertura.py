@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import subprocess
 
 from coverage_analytics.cobertura import adjust_xml_file, split_xml_data_to_json
 
@@ -75,6 +76,59 @@ class SplitXmlDataToJsonTests(unittest.TestCase):
         self.assertNotIn("segments", files[0])
         details = json.loads((output_path / "coverage_details.json").read_text())
         self.assertEqual(details, summary)
+
+    def test_marks_unexecuted_python_function_definition_as_uncovered(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            project = Path(temporary)
+            source_dir = project / "example" / "py"
+            source_dir.mkdir(parents=True)
+            source = source_dir / "my_lib.py"
+            source.write_text(
+                "def covered(value: int) -> int:\n"
+                "    return value * 2\n\n\n"
+                "def not_covered(value: int) -> int:\n"
+                "    return value + 1\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "-C", str(project), "init", "-q"], check=True)
+            subprocess.run(
+                ["git", "-C", str(project), "-c", "user.name=Test",
+                 "-c", "user.email=test@example.com", "add", "."],
+                check=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(project), "-c", "user.name=Test",
+                 "-c", "user.email=test@example.com", "commit", "-q",
+                 "-m", "Test"],
+                check=True,
+            )
+            xml_path = project / "coverage.xml"
+            xml_path.write_text(
+                "<?xml version=\"1.0\"?>\n"
+                "<coverage><packages><package><classes><class "
+                'filename="example/py/my_lib.py"><lines>'
+                '<line number="1" hits="1"/>'
+                '<line number="2" hits="1"/>'
+                '<line number="5" hits="1"/>'
+                '<line number="6" hits="0"/>'
+                "</lines></class></classes></package></packages></coverage>",
+                encoding="utf-8",
+            )
+            root = asyncio.run(adjust_xml_file(xml_path))
+
+            asyncio.run(split_xml_data_to_json(
+                root,
+                project,
+                {"project_root": str(project)},
+            ))
+
+            details = json.loads(
+                (project / "code_coverage_details" / "example" / "py" / "my_lib.py.json").read_text()
+            )
+            hits = {segment[0]: segment[2] for segment in details["segments"]}
+            self.assertEqual(hits[1], 1)
+            self.assertEqual(hits[5], 0)
+            self.assertEqual(hits[6], 0)
 
 
 if __name__ == "__main__":

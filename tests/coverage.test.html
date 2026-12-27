@@ -13,6 +13,7 @@
     <h1>Source coverage regression tests</h1>
     <ul id="results"></ul>
     <p id="summary" role="status"></p>
+    <p id="source_error" hidden></p>
     <script>
       const failures = [];
 
@@ -90,9 +91,80 @@
         }
       });
 
-      document.getElementById("summary").textContent = failures.length
-        ? `${failures.length} test(s) failed.`
-        : "All tests passed.";
+      async function test_source_report_loading() {
+        const original_fetch = window.fetch;
+        const original_update = update_file_details;
+        const original_render = render_source_coverage;
+        const original_error = console.error;
+        const path = "./example/py/my_lib.py";
+        const message = document.getElementById("source_error");
+        let requests = [];
+        let loaded = [];
+        let fail_fetch = false;
+        const details = { segments: [[5, 0, 0, true, false, false]] };
+        window.fetch = async url => {
+          requests.push(url);
+          return fail_fetch
+            ? { ok: false, status: 404 }
+            : { ok: true, json: async () => details };
+        };
+        update_file_details = (file, platform, data) => {
+          loaded.push([file, platform, data]);
+          source_report_state.pending.delete(platform);
+        };
+        render_source_coverage = () => {};
+        console.error = () => {};
+
+        try {
+          source_report_state.pending = new Set(["cpp", "python"]);
+          source_report_state.errors.clear();
+          await load_source_coverage(path, "cpp", "cpp-report", {
+            data: [{ files: [{ filename: "example/cpp/src/my_lib.cpp" }] }]
+          });
+          test("reports without the selected file do not request details", () => {
+            assert_equal(requests, [], "requests");
+            assert_equal([...source_report_state.pending], ["python"], "pending");
+            assert_equal([...source_report_state.errors], [], "errors");
+            assert_equal(message.hidden, true, "error visibility");
+          });
+
+          await load_source_coverage(path, "python", "python-report", {
+            data: [{ files: [{ filename: "example/py/my_lib.py" }] }]
+          });
+          test("reports containing the selected file load details", () => {
+            assert_equal(requests, ["python-report/code_coverage_details/./example/py/my_lib.py.json"], "requests");
+            assert_equal(loaded, [[path, "python", details]], "loaded report");
+            assert_equal([...source_report_state.pending], [], "pending");
+          });
+
+          fail_fetch = true;
+          source_report_state.pending.add("broken");
+          await load_source_coverage(path, "broken", "broken-report", {
+            data: [{ files: [{ filename: "example/py/my_lib.py" }] }]
+          });
+          test("missing details for a reported file remain an error", () => {
+            assert_equal([...source_report_state.pending], [], "pending");
+            assert_equal([...source_report_state.errors], ["broken"], "errors");
+            assert_equal(message.hidden, false, "error visibility");
+            assert_equal(message.textContent.includes("broken: HTTP 404"), true, "error message");
+          });
+        } finally {
+          window.fetch = original_fetch;
+          update_file_details = original_update;
+          render_source_coverage = original_render;
+          console.error = original_error;
+          message.textContent = "";
+          message.hidden = true;
+        }
+      }
+
+      test_source_report_loading().catch(error => {
+        test("source report loading", () => { throw error; });
+      }).finally(() => {
+        document.getElementById("summary").textContent = failures.length
+          ? `${failures.length} test(s) failed.`
+          : "All tests passed.";
+      });
     </script>
   </body>
 </html>

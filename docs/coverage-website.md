@@ -43,7 +43,8 @@ instrumented region data. The choice is stored in the `lineMapping` query
 parameter (`lineMapping=executed`) so it can be shared.
 Select an individual source report to compare it with its LLVM HTML output, or
 use "All reports (summed)" to add execution counts across loaded reports (not
-deduplicated coverage).
+deduplicated coverage). Reports that do not include the selected file are
+omitted; a missing details file for a reported source is shown as an error.
 Function-level details are shown when the selected coverage report provides them
 (including LLVM reports); other formats may not export this information.
 LLVM report generation uses the platform's `c++filt` or `llvm-cxxfilt` executable

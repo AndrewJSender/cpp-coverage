@@ -161,9 +161,16 @@ class CiTests(unittest.TestCase):
         self.assertEqual(set(manifest), {"coverage_example_output_python"})
         report = data / "local/coverage_example_output_python"
         raw = ci.read_json(report / "coverage.json")
-        raw_library = raw["files"]["example/py/my_lib.py"]
-        self.assertIn(5, raw_library["executed_lines"])
-        self.assertIn(6, raw_library["missing_lines"])
+        for separator in ("/", "\\"):
+            with self.subTest(separator=separator):
+                files = {
+                    filename.replace("\\", "/").replace("/", separator): data
+                    for filename, data in raw["files"].items()
+                }
+                raw_files = {filename.replace("\\", "/"): data for filename, data in files.items()}
+                raw_library = raw_files["example/py/my_lib.py"]
+                self.assertIn(5, raw_library["executed_lines"])
+                self.assertIn(6, raw_library["missing_lines"])
         self.assertFalse((report / "coverage.xml").exists())
         summary = ci.read_json(report / "coverage_summary.json")
         self.assertIn(

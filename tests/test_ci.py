@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -40,8 +41,12 @@ class CiTests(unittest.TestCase):
         Path("example/cpp/src/main.cpp").write_text("source", encoding="utf-8")
         Path("example/py").mkdir(parents=True)
         Path("example/py/main.py").write_text("source", encoding="utf-8")
-        self.write_json("coverage-data/coverage-data-macos/files.json", {"existing": True})
-        for platform, function, count in (("macos", "one", 1), ("wasm", "two", 2)):
+        self.write_json("coverage-data/coverage-data-macos-cpp/files.json", {"existing": True})
+        for platform, function, count in (
+            ("macos-cpp", "one", 1),
+            ("wasm-cpp", "two", 2),
+            ("linux-python", "three", 3),
+        ):
             report = Path("coverage-data") / f"coverage-data-{platform}"
             self.write_json(report / "manifest.json", {platform: {"path": platform}})
             self.write_json(report / "functions.json", {".": {"scopes": {"ns": {"functions": {function: count}}}}})
@@ -51,12 +56,16 @@ class CiTests(unittest.TestCase):
         ci.include_sources()
         data = Path("coverage-website/data")
         self.assertEqual(ci.read_json(data / "files.json"), {"existing": True, "source_root": "./"})
-        self.assertEqual(set(ci.read_json(data / "manifest.json")), {"macos", "wasm"})
+        self.assertEqual(
+            set(ci.read_json(data / "manifest.json")),
+            {"macos-cpp", "wasm-cpp", "linux-python"},
+        )
         self.assertEqual(
             ci.read_json(data / "functions.json")["."]["scopes"]["ns"]["functions"],
-            {"one": 1, "two": 2},
+            {"one": 1, "two": 2, "three": 3},
         )
-        self.assertEqual((data / "local/wasm/report.json").read_text(), "wasm")
+        self.assertEqual((data / "local/wasm-cpp/report.json").read_text(), "wasm-cpp")
+        self.assertEqual((data / "local/linux-python/report.json").read_text(), "linux-python")
         self.assertEqual(Path("coverage-website/example/cpp/src/main.cpp").read_text(), "source")
         self.assertEqual(Path("coverage-website/example/py/main.py").read_text(), "source")
 
@@ -125,6 +134,40 @@ class CiTests(unittest.TestCase):
         self.assertIn("coverage", commands[1])
         self.assertIn("xml", commands[1])
         self.assertEqual(commands[2][-2:], ("--ccov-tool", "coverage"))
+
+    def test_python_coverage_runs_in_separate_workspace(self):
+        repository = script.parents[2]
+        shutil.copytree(
+            repository / "example", "example",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        subprocess.run(["git", "init", "-q"], check=True)
+        subprocess.run(
+            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com",
+             "commit", "-q", "--allow-empty", "-m", "Test"],
+            check=True,
+        )
+        env = os.environ.copy()
+        env["PYTHONPATH"] = os.pathsep.join(
+            filter(None, [str(repository / "src"), env.get("PYTHONPATH")])
+        )
+        subprocess.run(
+            [sys.executable, str(script), "generate-python-coverage"],
+            check=True, env=env,
+        )
+
+        data = Path("website/data")
+        manifest = ci.read_json(data / "manifest.json")
+        self.assertEqual(set(manifest), {"coverage_example_output_python"})
+        report = data / "local/coverage_example_output_python"
+        summary = ci.read_json(report / "coverage_summary.json")
+        self.assertIn(
+            "example/py/my_lib.py",
+            [file["filename"] for file in summary["data"][0]["files"]],
+        )
+        self.assertTrue((report / "code_coverage_details/example/py/my_lib.py.json").is_file())
+        self.assertIn("cpp", ci.read_json(data / "files.json")["."]["example"])
+        self.assertIn("py", ci.read_json(data / "files.json")["."]["example"])
 
 
 class CoverageGateWorkflowTests(unittest.TestCase):

@@ -70,7 +70,9 @@ The Deploy Pages job copies `example/cpp/` and `example/py/` into each published
 `source_root` to `./` in the deployed metadata only, including for PR previews
 (for example, `pr/4/?path=./example/cpp/src/my_lib.cpp`).
 The CI workflow uses `.github/scripts/ci.py` for cross-platform build and
-coverage-site assembly steps.
+coverage-site assembly steps. Its platform/language matrix generates C++
+reports for Linux, Windows, macOS, iOS simulator, and WebAssembly, plus a
+separate Python report on Linux. Artifacts are named by platform and language.
 
 ### Test the Website Viewer
 

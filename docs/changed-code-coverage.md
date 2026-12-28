@@ -30,6 +30,10 @@ and raw XML are not accepted.
 # Line-only comparison against Cobertura XML and/or LCOV.
 coverage-analytics diff main --coverage build/coverage_example_output/coverage.xml --metrics lines
 coverage-analytics diff main --coverage reports/coverage.lcov --metrics lines
+
+# Check changed Python lines using a coverage.py Cobertura export.
+coverage-analytics diff main --coverage build/coverage_example_output_python/coverage.xml \
+ --metrics lines --include 'example/py/*.py'
 ```
 
 ## Why not use diff-cover?
@@ -134,7 +138,8 @@ jq -e '.schema_version == 1 and .gate.uncovered == 0 and .gate.errors == 0' diff
 
 The GitHub Actions workflow builds/tests the checked-out PR merge tree, compares
 `BASE_SHA...HEAD` against that same tree, and evaluates the JSON gate for
-`example/cpp/*.cpp` and `example/cpp/*.hpp`. It uploads the website and diff findings,
+`example/cpp/*.cpp` and `example/cpp/*.hpp`. Python coverage is generated for
+the website but is not part of this CI gate. The workflow uploads the website and diff findings,
 emits file/line annotations, and adds a job summary where each failing line
 links to the Pages PR preview with the uncovered source highlighted. Coverage
 generation and analysis do not fail on uncovered findings, so the preview can

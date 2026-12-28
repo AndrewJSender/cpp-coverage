@@ -103,7 +103,7 @@ def assemble_website() -> None:
     data = destination / "data"
     local = data / "local"
     local.mkdir(parents=True, exist_ok=True)
-    shutil.copy2("coverage-data/coverage-data-macos/files.json", data / "files.json")
+    shutil.copy2("coverage-data/coverage-data-macos-cpp/files.json", data / "files.json")
     manifest = {}
     functions = {}
     for report in reports:

@@ -1,10 +1,13 @@
 # Getting Started
 
-A small coverage tooling project for generating coverage reports and a static website view from test outputs.
+Generate C++ and Python coverage reports and explore them on a static website.
 
 ## Overview
 
-This project reads coverage artifacts from tools such as LLVM, Bullseye, and OpenCppCoverage, converts them into a consistent summary format, and generates a local website for exploring the results.
+This project reads C++ coverage artifacts from LLVM and Python coverage
+artifacts from coverage.py, converts them into a consistent summary format,
+and generates a local website for exploring the results. Bullseye and
+OpenCppCoverage backends are also available but not yet documented.
 
 ## Installation
 
@@ -22,7 +25,7 @@ The CLI provides three commands:
 - `coverage-analytics diff`: analyze coverage of changed lines between Git revisions
 - `coverage-analytics gate`: enforce the changed-coverage gate in CI
 
-## Example
+## Examples
 
 The C++ example builds a single `coverage_example` executable from `example/cpp/src/main.cpp`.
 The Python example runs `example/py/main.py` under the `coverage` package.
@@ -103,7 +106,12 @@ coverage-analytics profile \
   --ccov-tool coverage
 ```
 
-### Build, Test, Generate Step-by-Step
+For changed Python lines, pass the XML report to `coverage-analytics diff`
+with `--metrics lines`. Cobertura does not provide the region, branch, or
+function checks used for LLVM reports. See
+[Changed-Code Coverage](./changed-code-coverage.md) for details.
+
+### C++ Build, Test, Generate Step-by-Step
 
 #### Select Target
 

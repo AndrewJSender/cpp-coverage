@@ -1,6 +1,7 @@
-# C++ Code Coverage
+# C++ and Python Code Coverage
 
-A small coverage tooling project for generating coverage reports and a static website view from test outputs.
+Generate C++ and Python coverage reports and browse them on a static website.
+The project supports LLVM/Clang coverage for C++ and coverage.py for Python.
 
 ## Installation
 
@@ -9,6 +10,11 @@ pip install cpp-coverage
 ```
 
 ## Quick start
+
+### C++
+
+After building and running an instrumented example as described in
+[Getting Started](docs/getting-started.md), generate and check coverage:
 
 ```zsh
 # Generate coverage reports and website data from an instrumented test binary.
@@ -24,16 +30,33 @@ coverage-analytics diff "$BASE_SHA...HEAD" --coverage build/coverage_example_out
 coverage-analytics gate diff-coverage.json
 ```
 
+### Python
+
+```zsh
+mkdir -p build/coverage_example_output_python
+python -m coverage run --source=example/py example/py/main.py
+python -m coverage xml --include='example/py/*.py' \
+  -o build/coverage_example_output_python/coverage.xml
+coverage-analytics profile --ccov-tool coverage \
+  --source-directory example/cpp example/py \
+  --output-directory build/coverage_example_output_python
+
+# Python Cobertura reports support line-only changed-code coverage.
+coverage-analytics diff main --coverage build/coverage_example_output_python/coverage.xml \
+  --metrics lines --include 'example/py/*.py'
+```
+
 To make GitHub block merging when changed code is uncovered, require the
 **PR coverage gate** status check in a ruleset for the target branch. See the
 [changed-code coverage guide](docs/changed-code-coverage.md#require-the-pr-coverage-gate)
-for setup steps and a real pull request example.
+for setup steps and a real pull request example. This repository's current CI
+gate checks the C++ example; Python coverage is generated for the website.
 
 ## Documentation
 
 ### Getting started
 
-- [Build and run the example](docs/getting-started.md)
+- [Build and run the C++ and Python examples](docs/getting-started.md)
 
 ### Guides
 

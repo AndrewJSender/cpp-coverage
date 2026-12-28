@@ -36,9 +36,14 @@ The LLVM workflow generates:
 - `coverage_html/`: LLVM's HTML report.
 
 The Python workflow reads `coverage.json` or `coverage.xml` and generates
-`coverage_summary.json` and per-file data under `code_coverage_details/` for
-the website. coverage.py JSON records whether each line executed, not execution
-counts, so covered lines are shown with a count of one. Export Cobertura XML
+`coverage_summary.json`, `coverage_details.json`, and per-file data under
+`code_coverage_details/` for the website. coverage.py JSON from version 7.6 or
+later includes function execution data; run with `--branch` to include branch
+outcomes. JSON does not contain execution or call counts: covered lines use a
+count of one, and function call counts are shown as unavailable. JSON reports
+without function or branch data omit those metrics, and Cobertura XML remains
+line-only. Before coverage.py 7.17.3, duplicate function names in a file (such
+as property getters and setters) can be missing from the JSON report. Export Cobertura XML
 separately and use `--metrics lines` for changed-code coverage; the diff
 command does not accept coverage.py JSON directly. Cobertura does not provide
 LLVM's region, branch, function, or provenance checks.

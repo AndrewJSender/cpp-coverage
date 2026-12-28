@@ -184,7 +184,8 @@ function append_platform_stats_row(stats_table, platform, file_platform_stats_co
     platform_count.innerHTML = file_stats_count;
     platform_count.className = "count";
     let platform_covered_percent = platform_row.insertCell();
-    platform_covered_percent.innerHTML = `${Math.round(file_platform_stats_covered / file_stats_count * 100)}%`;
+    platform_covered_percent.textContent = file_stats_count
+        ? `${Math.round(file_platform_stats_covered / file_stats_count * 100)}%` : "—";
     platform_covered_percent.className = "covered_percent";
 }
 
@@ -200,7 +201,8 @@ function update_platform_stats_row(total_row, file_platform_stats_covered, file_
     total_count_cell.innerHTML = new_count;
 
     let total_covered_percent_cell = total_row.getElementsByClassName("covered_percent")[0];
-    total_covered_percent_cell.innerHTML = `${Math.round(new_covered / new_count * 100)}%`;
+    total_covered_percent_cell.textContent = new_count
+        ? `${Math.round(new_covered / new_count * 100)}%` : "—";
 }
 
 function update_summary_file_stats_table(file_row, stats_type, platform, file_summary) {
@@ -697,7 +699,13 @@ function add_function_rows(path, platform, details_data) {
         function_name_cell.appendChild(function_anchor);
         function_name_cell.title = covered_function["name"] || "";
         row.insertCell().textContent = filename;
-        row.insertCell().textContent = covered_function["count"] ?? 0;
+        let calls_cell = row.insertCell();
+        if (covered_function["count_kind"] === "execution_indicator") {
+            calls_cell.textContent = "—";
+            calls_cell.title = "Call counts are not available in this report.";
+        } else {
+            calls_cell.textContent = covered_function["count"] ?? 0;
+        }
         row.insertCell().textContent = platform;
         function_report_state.functions += 1;
     }

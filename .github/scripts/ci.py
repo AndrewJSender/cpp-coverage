@@ -161,6 +161,7 @@ def generate_python_coverage() -> None:
     run(
         sys.executable, "-m", "coverage", "run",
         f"--data-file={data_file}",
+        "--branch",
         "--source=example/py",
         "example/py/main.py",
     )

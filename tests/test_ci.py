@@ -131,6 +131,7 @@ class CiTests(unittest.TestCase):
         self.assertIn("coverage", commands[0])
         self.assertIn("run", commands[0])
         self.assertIn("--source=example/py", commands[0])
+        self.assertIn("--branch", commands[0])
         self.assertIn("coverage", commands[1])
         self.assertIn("json", commands[1])
         self.assertEqual(commands[2][-4:], ("--ccov-tool", "coverage", "--coverage-format", "json"))
@@ -182,6 +183,20 @@ class CiTests(unittest.TestCase):
         self.assertEqual(hits[1], 1)
         self.assertEqual(hits[5], 0)
         self.assertEqual(hits[6], 0)
+        self.assertEqual(library["summary"]["branches"], {"count": 2, "covered": 1})
+        self.assertEqual(library["summary"]["functions"], {"count": 3, "covered": 2})
+        self.assertEqual(library["summary"]["branches"]["count"], raw_library["summary"]["num_branches"])
+        self.assertEqual(library["summary"]["branches"]["covered"], raw_library["summary"]["covered_branches"])
+        self.assertEqual(library["branch_coverage"]["executed"], raw_library["executed_branches"])
+        self.assertEqual(library["branch_coverage"]["missing"], raw_library["missing_branches"])
+        functions = ci.read_json(report / "coverage_details.json")["data"][0]["functions"]
+        statuses = {function["name"]: function["count"] for function in functions}
+        self.assertEqual(statuses["example::py::my_lib::covered"], 1)
+        self.assertEqual(statuses["example::py::my_lib::not_covered"], 0)
+        self.assertEqual(statuses["example::py::my_lib::is_positive"], 1)
+        function_index = ci.read_json(data / "functions.json")["."]["scopes"]
+        self.assertIn("is_positive", function_index["example"]["scopes"]["py"]["scopes"]
+                      ["my_lib"]["functions"])
         self.assertIn("cpp", ci.read_json(data / "files.json")["."]["example"])
         self.assertIn("py", ci.read_json(data / "files.json")["."]["example"])
 

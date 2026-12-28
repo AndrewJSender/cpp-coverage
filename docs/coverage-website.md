@@ -18,7 +18,10 @@ query parameter, mirroring path browsing; a `function` URL opens the
 function inventory drill from the root scopes (for example `?function=CoverageClass`)
 down to a single function (for example
 `?function=CoverageClass::functionCovered()`), where each table row shows that
-function's call count in one coverage report. Function names in the inventory
+function's call count in one coverage report. Python reports show whether each
+function executed but display `—` for call counts, which coverage.py does not
+provide. Python branch coverage requires running coverage.py with `--branch`;
+coverage.py does not supply LLVM-style region coverage. Function names in the inventory
 link to their function view. The hierarchy is served from
 `website/data/functions.json`, which mirrors the `files.json` structure: nested
 scope objects with `functions` leaves that map a function's unqualified name to

@@ -96,7 +96,7 @@ Run the Python example and export a coverage.py JSON report:
 
 ```zsh
 mkdir -p build/coverage_example_output_python
-coverage run --source=example/py example/py/main.py
+coverage run --branch --source=example/py example/py/main.py
 coverage json --include='example/py/*.py' \
   -o build/coverage_example_output_python/coverage.json
 coverage-analytics profile \
@@ -105,6 +105,9 @@ coverage-analytics profile \
   --output-directory build/coverage_example_output_python \
   --ccov-tool coverage --coverage-format json
 ```
+
+The JSON report includes function execution and branch outcomes; omit `--branch`
+only if branch coverage is not needed. coverage.py does not record call counts.
 
 For changed Python lines, separately export Cobertura XML with
 `coverage xml -o build/coverage_example_output_python/coverage.xml`, then

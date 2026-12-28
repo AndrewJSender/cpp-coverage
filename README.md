@@ -34,7 +34,7 @@ coverage-analytics gate diff-coverage.json
 
 ```zsh
 mkdir -p build/coverage_example_output_python
-python -m coverage run --source=example/py example/py/main.py
+python -m coverage run --branch --source=example/py example/py/main.py
 python -m coverage json --include='example/py/*.py' \
   -o build/coverage_example_output_python/coverage.json
 coverage-analytics profile --ccov-tool coverage --coverage-format json \
@@ -47,6 +47,9 @@ python -m coverage xml --include='example/py/*.py' \
 coverage-analytics diff main --coverage build/coverage_example_output_python/coverage.xml \
   --metrics lines --include 'example/py/*.py'
 ```
+
+The JSON website report includes Python function and branch coverage. Function
+call counts are unavailable from coverage.py.
 
 To make GitHub block merging when changed code is uncovered, require the
 **PR coverage gate** status check in a ruleset for the target branch. See the

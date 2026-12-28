@@ -38,7 +38,7 @@ def _adjust_python_definition_hits(filename: str, project_root: Path | None, lin
             line_hits[node.lineno] = 0
 
 
-def write_line_coverage(files, output_path, build_info):
+def write_line_coverage(files, output_path, build_info, file_extras=None, functions=None):
     code_coverage_dir = output_path / "code_coverage_details"
     code_coverage_dir.mkdir(parents=True, exist_ok=True)
     project_root = Path(build_info["project_root"]) if build_info.get("project_root") else None
@@ -68,8 +68,12 @@ def write_line_coverage(files, output_path, build_info):
                 },
             },
         }
+        extras = (file_extras or {}).get(filename, {})
+        file_data["summary"].update(extras.get("summary", {}))
         file_summary_data.append(file_data.copy())
         file_data["segments"] = segments
+        if "branch_coverage" in extras:
+            file_data["branch_coverage"] = extras["branch_coverage"]
         file_path = code_coverage_dir / Path(f"{filename}.json")
         file_path.parent.mkdir(parents=True, exist_ok=True)
         with file_path.open("w", encoding="utf-8") as output:
@@ -83,6 +87,11 @@ def write_line_coverage(files, output_path, build_info):
         "data": [{"files": file_summary_data}],
         "build_info": enriched_build_info,
     }
-    for name in ("coverage_summary.json", "coverage_details.json"):
-        with (output_path / name).open("w", encoding="utf-8") as output:
-            json.dump(summary_data, output)
+    with (output_path / "coverage_summary.json").open("w", encoding="utf-8") as output:
+        json.dump(summary_data, output)
+    details_data = {
+        **summary_data,
+        "data": [{**summary_data["data"][0], "functions": functions}],
+    } if functions is not None else summary_data
+    with (output_path / "coverage_details.json").open("w", encoding="utf-8") as output:
+        json.dump(details_data, output)

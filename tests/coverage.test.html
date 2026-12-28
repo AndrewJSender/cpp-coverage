@@ -14,6 +14,12 @@
     <ul id="results"></ul>
     <p id="summary" role="status"></p>
     <p id="source_error" hidden></p>
+    <div hidden>
+      <select id="function_filter"><option value="all">All</option></select>
+      <input id="function_search" />
+      <p id="function_report_status"></p>
+      <table><tbody id="function_table_body"></tbody></table>
+    </div>
     <script>
       const failures = [];
 
@@ -89,6 +95,30 @@
           assert_equal(coverage.map(line => line.count), [2, 2, null],
             `line counts (executed_mapping=${executed})`);
         }
+      });
+
+      test("Python execution indicators do not appear as call counts", () => {
+        init_function_table(1);
+        add_function_rows(".", "python", { data: [{ functions: [
+          { name: "pkg::covered", filenames: ["pkg/example.py"], count: 1, count_kind: "execution_indicator" },
+          { name: "pkg::uncovered", filenames: ["pkg/example.py"], count: 0, count_kind: "execution_indicator" },
+          { name: "cpp::function", filenames: ["src/example.cpp"], count: 5 }
+        ] }] });
+        let rows = [...document.getElementById("function_table_body").rows];
+        assert_equal(rows.map(row => row.dataset.coverage), ["covered", "uncovered", "covered"], "statuses");
+        assert_equal(rows.map(row => row.cells[3].textContent), ["—", "—", "5"], "call counts");
+      });
+
+      test("zero-point summaries do not display NaN", () => {
+        let table = document.createElement("table");
+        table.appendChild(document.createElement("tbody"));
+        append_platform_stats_row(table, "python", 0, 0);
+        let row = table.rows[0];
+        assert_equal(row.cells[3].textContent, "—", "zero percent");
+        update_platform_stats_row(row, 0, 0);
+        assert_equal(row.cells[3].textContent, "—", "updated zero percent");
+        update_platform_stats_row(row, 1, 2);
+        assert_equal(row.cells[3].textContent, "50%", "updated percent");
       });
 
       async function test_source_report_loading() {

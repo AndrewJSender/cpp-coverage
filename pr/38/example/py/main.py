@@ -1,7 +1,8 @@
-from my_lib import covered
+from my_lib import covered, is_positive
 
 
 def main() -> int:
+    is_positive(21)
     return covered(21)
 
 

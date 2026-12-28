@@ -35,13 +35,15 @@ coverage-analytics gate diff-coverage.json
 ```zsh
 mkdir -p build/coverage_example_output_python
 python -m coverage run --source=example/py example/py/main.py
-python -m coverage xml --include='example/py/*.py' \
-  -o build/coverage_example_output_python/coverage.xml
-coverage-analytics profile --ccov-tool coverage \
+python -m coverage json --include='example/py/*.py' \
+  -o build/coverage_example_output_python/coverage.json
+coverage-analytics profile --ccov-tool coverage --coverage-format json \
   --source-directory example/cpp example/py \
   --output-directory build/coverage_example_output_python
 
-# Python Cobertura reports support line-only changed-code coverage.
+# Export Cobertura XML separately for line-only changed-code coverage.
+python -m coverage xml --include='example/py/*.py' \
+  -o build/coverage_example_output_python/coverage.xml
 coverage-analytics diff main --coverage build/coverage_example_output_python/coverage.xml \
   --metrics lines --include 'example/py/*.py'
 ```

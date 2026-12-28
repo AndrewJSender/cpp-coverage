@@ -2,8 +2,10 @@
 # Licensed under the MIT License. See LICENSE for details.
 
 import contextlib
+import asyncio
 import io
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -70,6 +72,19 @@ class CliTests(unittest.TestCase):
             args.source_directories,
             [Path("example/cpp"), Path("example/py")],
         )
+
+    def test_python_json_profile_requires_json_report(self):
+        from coverage_analytics.generate_profile import generate, parse_args
+
+        with tempfile.TemporaryDirectory() as temporary:
+            args = parse_args([
+                "--project-root", temporary,
+                "--output-directory", temporary,
+                "--ccov-tool", "coverage",
+                "--coverage-format", "json",
+            ])
+            with self.assertRaisesRegex(FileNotFoundError, "Python coverage JSON was not found"):
+                asyncio.run(generate(args))
 
 
 if __name__ == "__main__":

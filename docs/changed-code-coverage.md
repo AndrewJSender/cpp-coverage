@@ -31,7 +31,8 @@ and raw XML are not accepted.
 coverage-analytics diff main --coverage build/coverage_example_output/coverage.xml --metrics lines
 coverage-analytics diff main --coverage reports/coverage.lcov --metrics lines
 
-# Check changed Python lines using a coverage.py Cobertura export.
+# Check changed Python lines using a separately exported coverage.py Cobertura report.
+coverage xml -o build/coverage_example_output_python/coverage.xml
 coverage-analytics diff main --coverage build/coverage_example_output_python/coverage.xml \
  --metrics lines --include 'example/py/*.py'
 ```

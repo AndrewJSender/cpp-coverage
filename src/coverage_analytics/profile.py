@@ -19,6 +19,7 @@ from coverage_analytics.llvm import profile_llvm_data
 from coverage_analytics.open_cpp_coverage import profile_open_cpp_coverage_data
 from coverage_analytics.bullseye import export_to_xml
 from coverage_analytics.cobertura import adjust_xml_file, split_xml_data_to_json
+from coverage_analytics.python_coverage import convert_coverage_json
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +112,7 @@ async def profile_data(
     gen_html=False,
     gen_lcov=False,
     gen_lcov_to_cobertura=False,
+    python_format="xml",
 ) -> None:
     logger.debug("Generating profile data with tool: %s", tool)
 
@@ -145,9 +147,14 @@ async def profile_data(
         await adjust_json_file(summary_json_path, build_info)
         await split_details(details_json_path)
     elif tool == PYTHON_COVERAGE_STR:
-        xml_path = output_directory / "coverage.xml"
-        if not xml_path.is_file():
-            raise FileNotFoundError(f"Python coverage XML was not found: {xml_path}")
-        await adjust_file(xml_path, build_info)
-        xml_root = await adjust_xml_file(xml_path)
-        await split_xml_data_to_json(xml_root, output_directory, build_info)
+        if python_format == "json":
+            convert_coverage_json(output_directory / "coverage.json", output_directory, build_info)
+        elif python_format == "xml":
+            xml_path = output_directory / "coverage.xml"
+            if not xml_path.is_file():
+                raise FileNotFoundError(f"Python coverage XML was not found: {xml_path}")
+            await adjust_file(xml_path, build_info)
+            xml_root = await adjust_xml_file(xml_path)
+            await split_xml_data_to_json(xml_root, output_directory, build_info)
+        else:
+            raise ValueError(f"Unsupported Python coverage format: {python_format}")

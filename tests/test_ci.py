@@ -132,8 +132,8 @@ class CiTests(unittest.TestCase):
         self.assertIn("run", commands[0])
         self.assertIn("--source=example/py", commands[0])
         self.assertIn("coverage", commands[1])
-        self.assertIn("xml", commands[1])
-        self.assertEqual(commands[2][-2:], ("--ccov-tool", "coverage"))
+        self.assertIn("json", commands[1])
+        self.assertEqual(commands[2][-4:], ("--ccov-tool", "coverage", "--coverage-format", "json"))
 
     def test_python_coverage_runs_in_separate_workspace(self):
         repository = script.parents[2]
@@ -160,12 +160,21 @@ class CiTests(unittest.TestCase):
         manifest = ci.read_json(data / "manifest.json")
         self.assertEqual(set(manifest), {"coverage_example_output_python"})
         report = data / "local/coverage_example_output_python"
+        raw = ci.read_json(report / "coverage.json")
+        raw_library = raw["files"]["example/py/my_lib.py"]
+        self.assertIn(5, raw_library["executed_lines"])
+        self.assertIn(6, raw_library["missing_lines"])
+        self.assertFalse((report / "coverage.xml").exists())
         summary = ci.read_json(report / "coverage_summary.json")
         self.assertIn(
             "example/py/my_lib.py",
             [file["filename"] for file in summary["data"][0]["files"]],
         )
-        self.assertTrue((report / "code_coverage_details/example/py/my_lib.py.json").is_file())
+        library = ci.read_json(report / "code_coverage_details/example/py/my_lib.py.json")
+        hits = {segment[0]: segment[2] for segment in library["segments"]}
+        self.assertEqual(hits[1], 1)
+        self.assertEqual(hits[5], 0)
+        self.assertEqual(hits[6], 0)
         self.assertIn("cpp", ci.read_json(data / "files.json")["."]["example"])
         self.assertIn("py", ci.read_json(data / "files.json")["."]["example"])
 

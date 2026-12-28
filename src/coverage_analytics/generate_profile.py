@@ -114,9 +114,10 @@ async def generate(args: argparse.Namespace) -> None:
     output_directory.mkdir(parents=True, exist_ok=True)
     profile_path = output_directory / "coverage.profraw"
     if args.ccov_tool == PYTHON_COVERAGE_STR:
-        if not (output_directory / "coverage.xml").is_file():
+        python_report = output_directory / f"coverage.{args.coverage_format}"
+        if not python_report.is_file():
             raise FileNotFoundError(
-                f"Python coverage XML was not found: {output_directory / 'coverage.xml'}"
+                f"Python coverage {args.coverage_format.upper()} was not found: {python_report}"
             )
     elif not list(output_directory.glob("coverage*.profraw")):
         raise FileNotFoundError(f"LLVM profile data was not found: {profile_path}")
@@ -148,6 +149,7 @@ async def generate(args: argparse.Namespace) -> None:
         gen_html=True,
         gen_lcov=True,
         gen_lcov_to_cobertura=True,
+        python_format=args.coverage_format,
     )
 
     await generate_website(
@@ -205,6 +207,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--branch-name", default="local")
     parser.add_argument("--build-number", type=int, default=0)
+    parser.add_argument(
+        "--coverage-format",
+        choices=["xml", "json"],
+        default="xml",
+        help="Input format for the Python coverage backend (default: xml).",
+    )
     parser.add_argument(
         "--ccov-tool",
         choices=[

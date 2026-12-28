@@ -165,10 +165,10 @@ def generate_python_coverage() -> None:
         "example/py/main.py",
     )
     run(
-        sys.executable, "-m", "coverage", "xml",
+        sys.executable, "-m", "coverage", "json",
         f"--data-file={data_file}",
         "--include=example/py/*.py",
-        "-o", str(output_directory / "coverage.xml"),
+        "-o", str(output_directory / "coverage.json"),
     )
     run(
         sys.executable, "-m", "coverage_analytics.cli", "profile",
@@ -176,6 +176,7 @@ def generate_python_coverage() -> None:
         "--source-directory", "example/cpp", "example/py",
         "--output-directory", str(output_directory),
         "--ccov-tool", "coverage",
+        "--coverage-format", "json",
     )
 
 

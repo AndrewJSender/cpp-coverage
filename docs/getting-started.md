@@ -92,23 +92,25 @@ filesystem to write the raw profile.
 
 ### Python Coverage
 
-Run the Python example and export a Cobertura report:
+Run the Python example and export a coverage.py JSON report:
 
 ```zsh
 mkdir -p build/coverage_example_output_python
 coverage run --source=example/py example/py/main.py
-coverage xml --include='example/py/*.py' \
-  -o build/coverage_example_output_python/coverage.xml
+coverage json --include='example/py/*.py' \
+  -o build/coverage_example_output_python/coverage.json
 coverage-analytics profile \
   --project-root "$(pwd)" \
   --source-directory example/cpp example/py \
   --output-directory build/coverage_example_output_python \
-  --ccov-tool coverage
+  --ccov-tool coverage --coverage-format json
 ```
 
-For changed Python lines, pass the XML report to `coverage-analytics diff`
-with `--metrics lines`. Cobertura does not provide the region, branch, or
-function checks used for LLVM reports. See
+For changed Python lines, separately export Cobertura XML with
+`coverage xml -o build/coverage_example_output_python/coverage.xml`, then
+pass it to `coverage-analytics diff` with `--metrics lines`. The diff command
+does not accept coverage.py JSON directly. Cobertura does not provide the region,
+branch, or function checks used for LLVM reports. See
 [Changed-Code Coverage](./changed-code-coverage.md) for details.
 
 ### C++ Build, Test, Generate Step-by-Step

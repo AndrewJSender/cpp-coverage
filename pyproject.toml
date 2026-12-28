@@ -9,6 +9,9 @@ description = "C++ coverage reports, changed-code PR gating with coverage proven
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
+dependencies = [
+    "coverage>=7.6",
+]
 license-files = ["LICENSE"]
 authors = [{ name = "Andrew J. Sender", email = "AndrewJ.Sender@gmail.com" }]
 keywords = [

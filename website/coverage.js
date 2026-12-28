@@ -184,7 +184,8 @@ function append_platform_stats_row(stats_table, platform, file_platform_stats_co
     platform_count.innerHTML = file_stats_count;
     platform_count.className = "count";
     let platform_covered_percent = platform_row.insertCell();
-    platform_covered_percent.innerHTML = `${Math.round(file_platform_stats_covered / file_stats_count * 100)}%`;
+    platform_covered_percent.textContent = file_stats_count
+        ? `${Math.round(file_platform_stats_covered / file_stats_count * 100)}%` : "—";
     platform_covered_percent.className = "covered_percent";
 }
 
@@ -200,7 +201,8 @@ function update_platform_stats_row(total_row, file_platform_stats_covered, file_
     total_count_cell.innerHTML = new_count;
 
     let total_covered_percent_cell = total_row.getElementsByClassName("covered_percent")[0];
-    total_covered_percent_cell.innerHTML = `${Math.round(new_covered / new_count * 100)}%`;
+    total_covered_percent_cell.textContent = new_count
+        ? `${Math.round(new_covered / new_count * 100)}%` : "—";
 }
 
 function update_summary_file_stats_table(file_row, stats_type, platform, file_summary) {
@@ -563,6 +565,32 @@ function render_source_coverage() {
     }
 }
 
+async function load_source_coverage(path, platform, coverage_path, summary_data) {
+    let has_file = summary_data.data.some(export_data =>
+        export_data.files.some(file => `./${file.filename}` === path));
+    if (!has_file) {
+        source_report_state.pending.delete(platform);
+        render_source_coverage();
+        return;
+    }
+
+    try {
+        let response = await fetch(`${coverage_path}/code_coverage_details/${path}.json`, { cache: "no-store" });
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        update_file_details(path, platform, await response.json());
+    } catch (error) {
+        console.error(`Unable to load source coverage for ${platform}:`, error);
+        source_report_state.pending.delete(platform);
+        source_report_state.errors.add(platform);
+        let message = document.getElementById("source_error");
+        message.hidden = false;
+        message.textContent += ` Source coverage unavailable for ${platform}: ${error.message}.`;
+        render_source_coverage();
+    }
+}
+
 
 function handle_files_data (path, manifest_data, files_data) {
     source_report_state.pending = new Set(Object.keys(manifest_data));
@@ -599,28 +627,18 @@ function handle_files_data (path, manifest_data, files_data) {
                 complete_function_report();
             });
 
-        fetch(`${coverage_path}/${coverage_file}`, { cache: "no-store" }).then(response => response.json()).then(summary_data => {
+        fetch(`${coverage_path}/${coverage_file}`, { cache: "no-store" }).then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            return response.json();
+        }).then(summary_data => {
             console.debug("Summary: ", summary_data);
             update_summary_table(path, platform, summary_data);
             if (document.getElementById("file_details_div").hidden) {
                 console.debug("File details hidden");
             } else {
-                fetch(`${coverage_path}/code_coverage_details/${path}.json`, { cache: "no-store" }).then(response => {
-                    if (!response.ok) {
-                        throw new Error(`HTTP ${response.status}`);
-                    }
-                    return response.json();
-                }).then(file_details => {
-                    update_file_details(path, platform, file_details);
-                }).catch(error => {
-                    console.error(`Unable to load source coverage for ${platform}:`, error);
-                    source_report_state.pending.delete(platform);
-                    source_report_state.errors.add(platform);
-                    let message = document.getElementById("source_error");
-                    message.hidden = false;
-                    message.textContent += ` Source coverage unavailable for ${platform}: ${error.message}.`;
-                    render_source_coverage();
-                });
+                return load_source_coverage(path, platform, coverage_path, summary_data);
             }
         }).catch(error => {
             console.error(`Unable to load coverage summary for ${platform}:`, error);
@@ -681,7 +699,13 @@ function add_function_rows(path, platform, details_data) {
         function_name_cell.appendChild(function_anchor);
         function_name_cell.title = covered_function["name"] || "";
         row.insertCell().textContent = filename;
-        row.insertCell().textContent = covered_function["count"] ?? 0;
+        let calls_cell = row.insertCell();
+        if (covered_function["count_kind"] === "execution_indicator") {
+            calls_cell.textContent = "—";
+            calls_cell.title = "Call counts are not available in this report.";
+        } else {
+            calls_cell.textContent = covered_function["count"] ?? 0;
+        }
         row.insertCell().textContent = platform;
         function_report_state.functions += 1;
     }

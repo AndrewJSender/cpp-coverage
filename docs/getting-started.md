@@ -1,10 +1,13 @@
 # Getting Started
 
-A small coverage tooling project for generating coverage reports and a static website view from test outputs.
+Generate C++ and Python coverage reports and explore them on a static website.
 
 ## Overview
 
-This project reads coverage artifacts from tools such as LLVM, Bullseye, and OpenCppCoverage, converts them into a consistent summary format, and generates a local website for exploring the results.
+This project reads C++ coverage artifacts from LLVM and Python coverage
+artifacts from coverage.py, converts them into a consistent summary format,
+and generates a local website for exploring the results. Bullseye and
+OpenCppCoverage backends are also available but not yet documented.
 
 ## Installation
 
@@ -22,9 +25,10 @@ The CLI provides three commands:
 - `coverage-analytics diff`: analyze coverage of changed lines between Git revisions
 - `coverage-analytics gate`: enforce the changed-coverage gate in CI
 
-## Example
+## Examples
 
-The example builds a single `coverage_example` executable from `example/src/main.cpp`.
+The C++ example builds a single `coverage_example` executable from `example/cpp/src/main.cpp`.
+The Python example runs `example/py/main.py` under the `coverage` package.
 
 ### Constants
 ```zsh
@@ -37,7 +41,7 @@ Note: Generates the Xcode project for macOS.
 
 ```zsh
 export root_path=$(pwd)
-cmake -G Xcode -S "$root_path/example" -B "$root_path/build" \
+cmake -G Xcode -S "$root_path/example/cpp" -B "$root_path/build" \
  -DENABLE_COVERAGE=ON \
  -DCOVERAGE_TOOL=llvm
 ```
@@ -54,7 +58,7 @@ cmake --build "$root_path/build" --target generate_profile_data
 Use a separate build directory for the simulator SDK:
 
 ```zsh
-cmake -G Xcode -S example -B build-ios \
+cmake -G Xcode -S example/cpp -B build-ios \
  -DENABLE_COVERAGE=ON -DCOVERAGE_TOOL=llvm \
  -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator \
  -DCMAKE_OSX_ARCHITECTURES=arm64 \
@@ -76,7 +80,7 @@ in the current terminal. Then build and run the example through Node.js:
 ```zsh
 $HOME/git/emsdk/emsdk activate latest
 source $HOME/git/emsdk/emsdk_env.sh
-emcmake cmake -S example -B build-wasm \
+emcmake cmake -S example/cpp -B build-wasm \
  -DENABLE_COVERAGE=ON -DCOVERAGE_TOOL=llvm \
  -DCOVERAGE_OUTPUT_DIR=build-wasm/coverage_example_output_wasm
 cmake --build build-wasm --target generate_profile_data
@@ -86,7 +90,33 @@ The build uses the SDK's matching `llvm-profdata` and `llvm-cov` to process
 the WebAssembly coverage data. The example uses Node.js and its host
 filesystem to write the raw profile.
 
-### Build, Test, Generate Step-by-Step
+### Python Coverage
+
+Run the Python example and export a coverage.py JSON report:
+
+```zsh
+mkdir -p build/coverage_example_output_python
+coverage run --branch --source=example/py example/py/main.py
+coverage json --include='example/py/*.py' \
+  -o build/coverage_example_output_python/coverage.json
+coverage-analytics profile \
+  --project-root "$(pwd)" \
+  --source-directory example/cpp example/py \
+  --output-directory build/coverage_example_output_python \
+  --ccov-tool coverage --coverage-format json
+```
+
+The JSON report includes function execution and branch outcomes; omit `--branch`
+only if branch coverage is not needed. coverage.py does not record call counts.
+
+For changed Python lines, separately export Cobertura XML with
+`coverage xml -o build/coverage_example_output_python/coverage.xml`, then
+pass it to `coverage-analytics diff` with `--metrics lines`. The diff command
+does not accept coverage.py JSON directly. Cobertura does not provide the region,
+branch, or function checks used for LLVM reports. See
+[Changed-Code Coverage](./changed-code-coverage.md) for details.
+
+### C++ Build, Test, Generate Step-by-Step
 
 #### Select Target
 

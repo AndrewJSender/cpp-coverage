@@ -30,6 +30,11 @@ and raw XML are not accepted.
 # Line-only comparison against Cobertura XML and/or LCOV.
 coverage-analytics diff main --coverage build/coverage_example_output/coverage.xml --metrics lines
 coverage-analytics diff main --coverage reports/coverage.lcov --metrics lines
+
+# Check changed Python lines using a separately exported coverage.py Cobertura report.
+coverage xml -o build/coverage_example_output_python/coverage.xml
+coverage-analytics diff main --coverage build/coverage_example_output_python/coverage.xml \
+ --metrics lines --include 'example/py/*.py'
 ```
 
 ## Why not use diff-cover?
@@ -61,7 +66,7 @@ including otherwise unchanged regions, branches, and instrumented lines.
 
 ```zsh
 coverage-analytics diff main...HEAD --coverage reports/linux reports/macos \
- --include 'example/*.cpp' --include 'example/*.hpp' \
+ --include 'example/cpp/*.cpp' --include 'example/cpp/*.hpp' \
  --exclude 'example/generated/*' --scope functions --format json
 ```
 
@@ -128,18 +133,19 @@ For example:
 
 ```zsh
 coverage-analytics diff main...HEAD --coverage build/coverage_example_output \
- --include 'example/*.cpp' --format json > diff-coverage.json
+ --include 'example/cpp/*.cpp' --format json > diff-coverage.json
 jq -e '.schema_version == 1 and .gate.uncovered == 0 and .gate.errors == 0' diff-coverage.json
 ```
 
 The GitHub Actions workflow builds/tests the checked-out PR merge tree, compares
 `BASE_SHA...HEAD` against that same tree, and evaluates the JSON gate for
-`example/*.cpp` and `example/*.hpp`. It uploads the website and diff findings,
+`example/cpp/*.cpp` and `example/cpp/*.hpp`. Python coverage is generated for
+the website but is not part of this CI gate. The workflow uploads the website and diff findings,
 emits file/line annotations, and adds a job summary where each failing line
 links to the Pages PR preview with the uncovered source highlighted. Coverage
 generation and analysis do not fail on uncovered findings, so the preview can
 deploy before enforcement. The separate **PR coverage gate** job waits for all
-three platform jobs and Pages deployment, then downloads and enforces the JSON.
+platform jobs and Pages deployment, then downloads and enforces the JSON.
 Failed coverage generation or deployment fails this check explicitly. For fork
 PRs, Pages deployment is skipped; the gate still runs, without preview links.
 Add platform/feature matrix jobs and combine their reports for conditionally
@@ -161,6 +167,14 @@ block merging until the gate passes:
 The check is the workflow job named **PR coverage gate**, not an individual
 step. A workflow change by itself does not make this check required; the
 ruleset must be updated.
+
+To make a coverage exception, apply the `ignore-coverage-check` label to the
+pull request. The gate still runs and reports its findings, but its failure does
+not fail the job; the job summary records the bypass. Failures in the build,
+deployment, or other prerequisite steps still fail the job. Adding or removing
+the label triggers a new workflow run; wait for its **PR coverage gate** result.
+The label also bypasses errors from the gate command, so inspect its output
+before merging.
 
 For example, [PR #25](https://github.com/AndrewJSender/cpp-coverage/pull/25)
 added a `failingFunction` without adding a test that covered it. The Linux,

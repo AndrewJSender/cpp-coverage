@@ -13,7 +13,13 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from coverage_analytics.profile import profile_data, OPEN_CPP_COVERAGE_STR, BULLSEYE_STR, CLANG_STR
+from coverage_analytics.profile import (
+    profile_data,
+    OPEN_CPP_COVERAGE_STR,
+    BULLSEYE_STR,
+    CLANG_STR,
+)
+from coverage_analytics.options import PYTHON_COVERAGE_STR
 from coverage_analytics.website import (
     copy_local_data,
     generate_function_manifest,
@@ -107,7 +113,13 @@ async def generate(args: argparse.Namespace) -> None:
     output_directory = output_directory.resolve()
     output_directory.mkdir(parents=True, exist_ok=True)
     profile_path = output_directory / "coverage.profraw"
-    if not list(output_directory.glob("coverage*.profraw")):
+    if args.ccov_tool == PYTHON_COVERAGE_STR:
+        python_report = output_directory / f"coverage.{args.coverage_format}"
+        if not python_report.is_file():
+            raise FileNotFoundError(
+                f"Python coverage {args.coverage_format.upper()} was not found: {python_report}"
+            )
+    elif not list(output_directory.glob("coverage*.profraw")):
         raise FileNotFoundError(f"LLVM profile data was not found: {profile_path}")
 
     build_info = {
@@ -131,17 +143,18 @@ async def generate(args: argparse.Namespace) -> None:
         context,
         args.ccov_tool,
         platform_name,
-        args.test_binary.resolve(),
+        args.test_binary.resolve() if args.test_binary is not None else project_root,
         build_info,
         output_directory,
         gen_html=True,
         gen_lcov=True,
         gen_lcov_to_cobertura=True,
+        python_format=args.coverage_format,
     )
 
     await generate_website(
         context,
-        [args.source_directory],
+        args.source_directories,
         project_root,
         website_data_path,
     )
@@ -166,14 +179,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--source-directory",
         type=Path,
-        default="example",
-        help="Directory containing the source code to analyze.  This is relative to the project root.",
+        nargs="+",
+        default=["example/cpp", "example/py"],
+        dest="source_directories",
+        help="Directories containing source code to analyze.  Relative paths use the project root.",
     )
 
     parser.add_argument(
         "--test-binary",
         type=Path,
-        required=True,
+        default=None,
         help="Instrumented test executable used by llvm-cov.",
     )
     parser.add_argument(
@@ -193,8 +208,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--branch-name", default="local")
     parser.add_argument("--build-number", type=int, default=0)
     parser.add_argument(
+        "--coverage-format",
+        choices=["xml", "json"],
+        default="xml",
+        help="Input format for the Python coverage backend (default: xml).",
+    )
+    parser.add_argument(
         "--ccov-tool",
-        choices=[OPEN_CPP_COVERAGE_STR, BULLSEYE_STR, CLANG_STR],
+        choices=[
+            OPEN_CPP_COVERAGE_STR,
+            BULLSEYE_STR,
+            CLANG_STR,
+            PYTHON_COVERAGE_STR,
+        ],
         default=CLANG_STR,
         help="Coverage tool to use.",
     )

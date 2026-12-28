@@ -36,7 +36,7 @@ async def test_runner(ctx):
             ctx, "iPhone", is_sim=True, exact_match_only=False
         )
     if tool == OPEN_CPP_COVERAGE_STR:
-        src_path = ROOT_PATH / "example"
+        src_path = ROOT_PATH / "example/cpp"
         test_path = await ctx.eval_async(f"$(exe :test_binary)")
         await run_with_open_cpp_coverage(ctx, src_path, test_path)
     else:
@@ -134,8 +134,8 @@ async def gen_website(ctx):
     logger.info("Generating website")
     logger.info("ROOT_PATH %s", ROOT_PATH)
     src_list = [
-        "example/src",
-        "example/include",
-        "example/test/src",
+        "example/cpp/src",
+        "example/cpp/include",
+        "example/cpp/test/src",
     ]
     await generate_website(ctx, src_list, ROOT_PATH)

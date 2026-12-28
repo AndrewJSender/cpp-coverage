@@ -5,7 +5,7 @@ on:
     branches:
       - main
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -14,13 +14,14 @@ permissions:
 
 jobs:
   platform:
-    name: ${{ matrix.os_name }} Build, Run Tests, and Generate Coverage Data
+    name: ${{ matrix.os_name }} ${{ matrix.code_language }} Build, Run Tests, and Generate Coverage Data
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: linux
+            code_language: cpp
             os_name: Linux
             runner: ubuntu-latest
             generator: Unix Makefiles
@@ -29,6 +30,7 @@ jobs:
             build_target: generate_profile_data
             upload_coverage: true
           - platform: windows
+            code_language: cpp
             os_name: Windows
             runner: windows-latest
             generator: Ninja
@@ -38,6 +40,7 @@ jobs:
             build_target: generate_profile_data
             upload_coverage: true
           - platform: macos
+            code_language: cpp
             os_name: MacOS
             runner: macos-latest
             generator: Xcode
@@ -46,6 +49,7 @@ jobs:
             build_target: generate_profile_data
             upload_coverage: true
           - platform: ios
+            code_language: cpp
             os_name: iOS Simulator
             runner: macos-latest
             generator: Xcode
@@ -54,12 +58,18 @@ jobs:
             build_target: generate_profile_data
             upload_coverage: true
           - platform: wasm
+            code_language: cpp
             os_name: WebAssembly
             runner: ubuntu-latest
             generator: Unix Makefiles
             configure_args: []
             build_args: []
             build_target: generate_profile_data
+            upload_coverage: true
+          - platform: linux
+            code_language: python
+            os_name: Linux
+            runner: ubuntu-latest
             upload_coverage: true
     steps:
       - name: Check out repository
@@ -73,24 +83,29 @@ jobs:
           python-version: '3.12'
 
       - name: Install LLVM tools
-        if: matrix.platform == 'linux' || matrix.platform == 'wasm'
+        if: matrix.code_language == 'cpp' && (matrix.platform == 'linux' || matrix.platform == 'wasm')
         run: python .github/scripts/ci.py install-llvm
 
       - name: Set up Emscripten
-        if: matrix.platform == 'wasm'
+        if: matrix.code_language == 'cpp' && matrix.platform == 'wasm'
         uses: emscripten-core/setup-emsdk@v14
 
       - name: Install coverage-analytics
         run: python .github/scripts/ci.py install
 
+      - name: Generate Python coverage
+        if: matrix.code_language == 'python'
+        run: python .github/scripts/ci.py generate-python-coverage
+
       - name: Create iOS simulator
-        if: matrix.platform == 'ios'
+        if: matrix.code_language == 'cpp' && matrix.platform == 'ios'
         run: python .github/scripts/ci.py create-ios-simulator
 
       - name: Run Python regression tests
         run: python .github/scripts/ci.py test
 
       - name: Generate Project
+        if: matrix.code_language == 'cpp'
         env:
           PLATFORM: ${{ matrix.platform }}
           GENERATOR: ${{ matrix.generator }}
@@ -98,25 +113,26 @@ jobs:
         run: python .github/scripts/ci.py configure
 
       - name: Build, Run, and Generate Coverage
+        if: matrix.code_language == 'cpp'
         env:
           BUILD_ARGS: ${{ toJSON(matrix.build_args) }}
           BUILD_TARGET: ${{ matrix.build_target }}
         run: python .github/scripts/ci.py build
 
       - name: Build example with MSVC
-        if: matrix.platform == 'windows'
+        if: matrix.code_language == 'cpp' && matrix.platform == 'windows'
         run: python .github/scripts/ci.py build-msvc
 
       - name: Upload coverage website data
         if: matrix.upload_coverage
         uses: actions/upload-artifact@main
         with:
-          name: coverage-data-${{ matrix.platform }}
+          name: coverage-data-${{ matrix.platform }}-${{ matrix.code_language }}
           path: website/data
           if-no-files-found: error
 
       - name: Analyze PR coverage
-        if: matrix.platform == 'macos' && github.event_name == 'pull_request'
+        if: matrix.code_language == 'cpp' && matrix.platform == 'macos' && github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -124,7 +140,7 @@ jobs:
         run: python .github/scripts/ci.py analyze-coverage
 
       - name: Upload diff coverage findings
-        if: always() && matrix.platform == 'macos' && github.event_name == 'pull_request'
+        if: always() && matrix.code_language == 'cpp' && matrix.platform == 'macos' && github.event_name == 'pull_request'
         uses: actions/upload-artifact@main
         with:
           name: diff-coverage
@@ -239,4 +255,12 @@ jobs:
           path: .
 
       - name: Enforce PR coverage from JSON
+        id: coverage
+        continue-on-error: ${{ contains(github.event.pull_request.labels.*.name, 'ignore-coverage-check') }}
         run: python .github/scripts/ci.py enforce-coverage
+
+      - name: Report coverage bypass
+        if: ${{ steps.coverage.outcome == 'failure' && contains(github.event.pull_request.labels.*.name, 'ignore-coverage-check') }}
+        run: |
+          echo "::warning::PR coverage gate failed but is bypassed by the ignore-coverage-check label."
+          echo "The PR coverage gate failed but was bypassed by the \`ignore-coverage-check\` label." >> "$GITHUB_STEP_SUMMARY"

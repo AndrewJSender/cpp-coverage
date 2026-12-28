@@ -44,6 +44,16 @@ class UpdateFileManifestTests(unittest.TestCase):
         update_file_manifest(manifest, Path("/repo"), Path("/repo/example"), ".DS_Store")
         self.assertEqual(manifest["."], {})
 
+    def test_skips_python_bytecode(self):
+        manifest = {".": {}, "files": {}}
+        update_file_manifest(
+            manifest,
+            Path("/repo"),
+            Path("/repo/example/py/__pycache__"),
+            "main.cpython-314.pyc",
+        )
+        self.assertEqual(manifest["."], {})
+
 
 class GenerateWebsiteTests(unittest.TestCase):
     def test_writes_files_json_for_sources(self):
